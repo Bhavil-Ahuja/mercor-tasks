@@ -40,53 +40,63 @@ dawn-finance-close/
 
 ## Part 1: Studio Idea Submission (Paraphrase Everything — Never Paste)
 
-### Card: DESCRIBE IDEA
-- **Domain dropdown:** `Finance (Deal Rooms, Accounting, ERP & BI)`
-- **Goal (1–2 sentences)** *(keep your final wording — it is reused verbatim in the opening Goal doc, TaskRecorder's Task Description, and `Metadata.rtf` → Request)*:
+> [!WARNING]
+> **Studio rule ("Whole idea — Don't"):** Write every field yourself in your own words — never copy-paste from any AI. Brainstorming is only with Gemini or Maven, and AI-generated head-start input files must be made with **Gemini** before recording.
+
+### Card: Describe idea
+- **`Domain*`:** Switch the dropdown from Software Engineering to **`Finance (Deal Rooms, Accounting, ERP & BI)`** *(required so Google Sheets is a valid Priority App!)*.
+- **`Goal*` (1–2 sentences)** *(keep your final wording — it is reused verbatim in the opening Goal doc, TaskRecorder's Task Description, and `Metadata.rtf` → Request)*:
   > *Close October 2026 (FY27 P1) for a three-entity group (US parent in USD, German subsidiary in EUR, UK subsidiary in GBP) in Google Sheets by fixing the trial-balance export, reconciling and correcting intercompany balances, revaluing foreign-currency monetary items, and translating and consolidating to USD with eliminations that net to zero and a calculated CTA. The result is a reviewed USD consolidation workbook and a short close memo that the Group Controller can sign off.*
 
-### Card: DESCRIBE APPS
-- **Main app:** `Google Sheets`
-- **Supporting apps:** `Google Docs` (close memo with linked consolidation table, exported as PDF)
+### Card: Describe Apps
+- **`Main app*`:** `Google Sheets`
+- **`Supporting apps`:** `Google Docs`
+- **`Suggest an app (optional)` / `Why is this app relevant... (optional)`:** Leave blank.
 
-### Card: SELECT CHAIN → `Start of a chain`
-- **Task Source:** `Head start` — a draft close pack prepared before recording (AI-started dummy data, no PII).
+### Card: Select Chain
+- **`Chain*`:** `Start of a chain` → Task Source: `Head start` (draft close pack prepared before recording with Gemini, no PII).
 - **Starting input (what and why)** — paraphrase:
-  > *An unreconciled October close pack for a fictional group (Atlas Group: US01, DE01, UK01) exported from three ledgers: raw trial balances in local currency (one export row duplicated so UK01 does not balance), an intercompany register from both sides with a cash-in-transit break and a mis-posted management fee, month-end/average/historical FX rates, a local-to-group account map, and a group chart of accounts whose translation-rate policy was set up incorrectly. It is realistic messy close data that must be corrected before any consolidated numbers can be trusted.*
+  > *An unreconciled October close pack for a fictional group (Atlas Group: US01, DE01, UK01) exported from three ledgers: raw trial balances in local currency (one export row duplicated so UK01 is out of balance by 8,000 GBP), an intercompany register from both sides with a 150,000 USD cash-in-transit break and a mis-posted 500,000 GBP management fee, month-end/average/historical FX rates, a local-to-group account map, and a group chart of accounts whose translation-rate policy was set up incorrectly. It is realistic messy close data that must be corrected before any consolidated numbers can be trusted.*
 - **Chain vision** — paraphrase:
   > *Task 2 uses this task's consolidated USD trial balance to build the consolidated income statement, balance sheet and indirect cash-flow statement with a budget variance analysis. Task 3 uses those statements for a 13-week cash forecast and a debt-covenant stress test.*
 
-### Card: DESCRIBE EXPERTISE AND WORKFLOW (most important — everything here must happen on camera)
+### Card: Describe Expertise and workflow (everything here must happen on camera)
 
-**Expertise — 1. Which decisions need 2+ years:** paraphrase:
-> *(a) Reconciling intercompany in transaction currency and deciding which entity books the cash-in-transit entry; (b) deciding which balances are monetary foreign-currency items that must be revalued at the closing rate, and whether the USD intercompany loan revaluation goes to P&L or to OCI; (c) choosing transaction-date rates instead of the monthly average for intercompany P&L so eliminations net to zero; (d) keeping equity at historical rates and pushing the translation difference to CTA in equity, not to P&L or a suspense account.*
+- **`Expertise 1 of 3: What*`** — paraphrase:
+  > *(1) Tracing an out-of-balance subsidiary trial balance back to the source register instead of plugging to suspense; (2) reconciling intercompany balances in transaction currency (USD) and deciding which entity books cash in transit vs. reclassing a mis-posted third-party payable; (3) identifying which foreign-currency balances are monetary items needing closing-rate remeasurement, and deciding whether an intercompany USD loan revaluation goes to P&L or OCI under ASC 830 / IAS 21; (4) diagnosing a 1,520 USD elimination mismatch caused by average-rate translation of discrete intercompany P&L billings, switching to transaction-date rates, and auditing the equity rate policy to fix opening retained earnings from Closing to Historical so CTA is not understated.*
 
-**Expertise — 2. Why they need that experience:** paraphrase:
-> *These are ASC 830 / IAS 21 judgment calls. The software does not flag them; the trial balances can "balance" while the consolidation is still wrong. Knowing that the loan is only OCI-eligible if settlement is not planned, or that average rates break IC eliminations, comes from running real multi-currency closes.*
+- **`Expertise 2 of 3: Why*`** — paraphrase:
+  > *These are ASC 830 / IAS 21 accounting judgment calls that spreadsheet software never flags. A consolidated trial balance can appear to balance while intercompany eliminations fail or equity and CTA are misstated by hundreds of thousands of dollars. Knowing when an intercompany loan qualifies for OCI (only when settlement is not planned or likely in the foreseeable future), which items are monetary vs. non-monetary, and why average rates break single-billing intercompany eliminations comes from running real multi-currency closes.*
 
-**Expertise — 3. How someone without it would fail:** paraphrase:
-> *A junior would force the UK trial balance to balance with a suspense entry instead of tracing the duplicated row, compare intercompany in translated USD so FX noise hides the real break, skip revaluation of the payables because they "already match in USD", translate everything at one rate, and plug the leftover elimination difference to P&L, which misstates net income and hides a 1,520 USD elimination error.*
+- **`Expertise 3 of 3: Novice*` *(must answer BOTH how they fail AND why you wouldn't)*** — paraphrase:
+  > *A novice would force UK01's 8,000 GBP out-of-balance trial balance into a suspense account instead of cross-checking the intercompany interest register; compare intercompany in translated USD so FX noise hides the real 150,000 USD timing break; reverse DE01's legitimate 31-Oct wire instead of booking cash in transit on the receiver (US01); miss UK01's mis-posted fee because total intercompany amounts still net to zero; either skip closing-rate revaluation or route the fixed-maturity USD loan FX loss to OCI; plug the 1,520 USD elimination difference to FX gain/loss; and stop as soon as all balance checks hit zero, missing the 363,000 USD CTA understatement from translating opening retained earnings at Closing. I wouldn't make those mistakes because I validate local TB integrity against source documents first, reconcile intercompany in transaction currency plus account classification, apply ASC 830 monetary/settlement criteria before posting journals, verify eliminations net to exactly zero separately from the overall TB check, and audit every group rate-policy row even after the checks turn zero.*
 
-**Workflow — 1. Phases and how each builds on the last:** paraphrase:
-> *(1) TB integrity check per entity and removal of the duplicated export row; (2) intercompany reconciliation in transaction currency with a pivot table to isolate breaks; (3) adjusting journals for cash in transit, the mis-posted fee reclass, and FX revaluation of USD-denominated balances in DE01 and UK01; (4) mapping to the group chart and translation to USD by rate type; (5) consolidation with eliminations and CTA, diagnosing and fixing the rate policy until eliminations net to zero; (6) close memo.*
+- **`Anticipated judgment calls*` *(at least 3 numbered calls: decision, options/trade-offs, why it takes years, and dependencies)*** — paraphrase:
+  > *1. Cash-in-transit side (150,000 USD wire PMT-DE-1031): Decide whether to reverse DE01's 31-Oct payment or book Cash in Transit on US01. Reversing DE01 misstates DE01's actual bank balance; booking Cash in Transit on the receiver (US01) aligns both ledgers with real cash custody. This takes years of close experience because both options make the IC pair net to zero, yet only one preserves cash-control integrity.*
+  > *2. Intercompany USD loan remeasurement (UK01, 2,016,000 USD carried at 1.28 vs. 1.26 closing): Depends on verifying the loan's maturity in the IC register (repayable 31-Mar-2028) and confirming UK01's local TB balances first. Weigh booking the 25,000 GBP FX loss to OCI ("net investment" treatment) vs. UK01 P&L. Because settlement is scheduled, OCI is prohibited under ASC 830 / IAS 21, so it must hit P&L. Misapplying the long-term investment exception is a classic multi-year accounting pitfall.*
+  > *3. Resolving the 1,520 USD IC P&L elimination break: Depends on completing balance-sheet IC reconciliation and revaluation first so I know the break is purely P&L translation, not an unbooked invoice. Weigh plugging the 1,520 USD to FX gain/loss or CTA vs. switching the four IC P&L accounts from monthly Average to Transaction-date rates. Plugging distorts net income or OCI; switching to transaction rates matches the discrete billing spots so eliminations net to exactly zero.*
+  > *4. Auditing equity translation rates after all checks hit zero: Depends on reaching zero on both the elimination check and consolidated TB check. Weigh stopping once checks equal zero vs. auditing Group_COA rate types and changing opening retained earnings (3100) from Closing to Hist_RE. Stopping leaves a 363,000 USD equity/CTA misclassification completely hidden inside CTA.*
 
-**Workflow — 2. How complexity increases:** paraphrase:
-> *Each phase depends on the previous one: the revaluation entries only make sense after the reconciliation; the translation only works once the entries are posted; and the consolidation exposes a second-order error (wrong rate policy) that is invisible at entity level.*
+- **`Workflow 1 of 4: Phases*`** — paraphrase:
+  > *(1) Local TB integrity check per entity with SUMIF and removal of the duplicated UK01 export row; (2) intercompany reconciliation in transaction currency via a pivot table plus account-classification and booking-rate review; (3) posting four balanced adjusting journals (cash in transit, fee reclass, DE01 payable FX reval, UK01 loan FX reval) and re-checking local TB balance; (4) mapping local accounts to Group_COA and translating each entity to USD by rate type; (5) building the consolidation with entity totals, IC eliminations, CTA, and separate checks — then diagnosing the 1,520 USD elimination break, fixing IC P&L rate policy to Transaction, and auditing/fixing opening RE to Hist_RE; (6) compiling the close memo with a linked consolidation table in Google Docs and exporting both deliverables.*
 
-**Workflow — 3. Constraints and decisions:** paraphrase:
-> *Constraints: eliminations must net to exactly zero; each entity trial balance must balance in local currency; equity must stay at historical rates; the IC loan has a fixed repayment date (31-Mar-2028). Decisions: receiver books cash in transit; reclass rather than reverse the fee; revalue only monetary items booked at a non-closing rate; loan reval to P&L, not OCI; transaction rate for IC P&L; CTA to OCI.*
+- **`Workflow 2 of 4: Rising complexity*`** — paraphrase:
+  > *The task progresses from data-integrity cleanup (single-entity TB checks), to cross-entity transaction-currency reconciliation and classification audits, to ASC 830 monetary revaluation and P&L-vs-OCI judgment calls, and finally to multi-rate USD consolidation where second-order translation-policy errors (the 1,520 USD elimination break and the hidden 363,000 USD CTA understatement) only become visible once all earlier phases are cleanly completed.*
 
-**Workflow — 4. How the input files change materially:** paraphrase:
-> *The raw trial balance loses a duplicated row and gains eight adjusting-journal lines plus mapping and translation columns; the group rate policy is corrected; and new pivot, check and consolidation tabs are added. The final workbook is a full USD consolidation that did not exist in the input.*
+- **`Workflow 3 of 4: Constraints and decisions*`** — paraphrase:
+  > *Constraints: each entity's local trial balance must sum to zero; intercompany eliminations must net to exactly zero; the consolidated trial balance must sum to zero; ASC 830 / IAS 21 requires closing rates for monetary items, historical rates for equity, and P&L recognition for intercompany loans with a fixed repayment date (31-Mar-2028); close pack must be auditable for Group Controller sign-off. Key decisions shaped by these constraints: book cash in transit on the receiver (US01), reclass UK01's mis-posted fee without reversing expense, revalue only USD monetary balances carried off closing rate (leaving 31-Oct 1.26 bookings and non-monetary items untouched), route loan FX loss to P&L not OCI, use transaction-date rates for discrete IC P&L billings, and keep opening RE at historical rate so CTA reflects true translation movement.*
 
-### "Your input files" / "Your final output files" tables (plan before submitting)
-| # | Type | File |
-|---|---|---|
-| input 1 | `.xlsx` | `Atlas Group - FY27 P1 Close Pack.xlsx` |
-| final output 1 | `.xlsx` | Completed close & consolidation workbook (downloaded from Google Sheets) |
-| final output 2 | `.pdf` | FY27 P1 Close Memo (downloaded from Google Docs) |
+- **`Workflow 4 of 4: Changes to your files*`** — paraphrase:
+  > *The starting workbook loses 1 duplicated UK01 row, gains 8 adjusting journal rows and 5 mapping/translation columns on TB_Raw, has 5 rate-policy settings corrected on Group_COA, and gains 3 new sheets (Close_Checks, IC_Pivot, and the full USD Consolidation with eliminations, CTA, and checks). A new formatted close memo PDF with a linked consolidation table is produced in Google Docs.*
 
-Click **Submit idea**, wait for the ~1 min automatic Idea Check, then for human approval. **Do not record before `Idea Approved`.**
+- **`Your input files*`** (`+ Add Item`):
+  - 1 item → `.xlsx` (`input 1.xlsx` = `Atlas Group - FY27 P1 Close Pack.xlsx`)
+- **`Your final output files*`** (`+ Add Item`):
+  - Item 1 → `.xlsx` (`final output 1.xlsx` = completed close & consolidation workbook)
+  - Item 2 → `.pdf` (`final output 2.pdf` = FY27 P1 Close Memo)
+
+### Card: Submit your idea
+Click **Submit idea** under **Actions** in the left sidebar. The automatic Idea Check runs (~1 min) and posts in `Idea check result`; if it passes, wait for human reviewer approval before recording. If it flags anything, fix the fields on this same task (don't start a new task) and resubmit, or click **Escalate to human** if the auto-check got it wrong.
 
 ---
 
