@@ -1,0 +1,13 @@
+Key,Currency,Rate_Type,USD_per_Unit,Note
+EUR|Closing,EUR,Closing,1.08,Spot rate 31-Oct-2026 (balance sheet date)
+EUR|Average,EUR,Average,1.095,Simple average of October 2026 daily rates
+EUR|Transaction,EUR,Transaction,1.1016,Spot rate on the single October IC billing date for this currency
+EUR|Hist_SC,EUR,Hist_SC,1.15,Historical rate when share capital was contributed
+EUR|Hist_RE,EUR,Hist_RE,1.12,Weighted historical rate of opening retained earnings (from prior consolidation)
+EUR|Opening,EUR,Opening,1.1,Spot rate 30-Sep-2026 (last month-end)
+GBP|Closing,GBP,Closing,1.26,Spot rate 31-Oct-2026 (balance sheet date)
+GBP|Average,GBP,Average,1.27,Simple average of October 2026 daily rates
+GBP|Transaction,GBP,Transaction,1.26,Spot rate on the single October IC billing date for this currency
+GBP|Hist_SC,GBP,Hist_SC,1.32,Historical rate when share capital was contributed
+GBP|Hist_RE,GBP,Hist_RE,1.3,Weighted historical rate of opening retained earnings (from prior consolidation)
+GBP|Opening,GBP,Opening,1.28,Spot rate 30-Sep-2026 (last month-end)
