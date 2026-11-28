@@ -202,248 +202,482 @@ for query-tuning practice (process_monitor_db). Generate two SQL files:
 
 ---
 
-## Part 6: Verbatim Recording Script (Speak First, Then Act)
+## Part 6: Live-Recording Script (`28–33 Minutes`) — Visual SPEAK vs. ACTION Format
 
-> **Golden rules:** Name **app + screen region + control + purpose** every time; never say "here/this/that". Pause ~1 s after every click. Use **visible toolbar buttons & right-click menus** (no keyboard shortcuts like `F5` or `Cmd+S`). **Important for `CONCURRENTLY`:** always highlight ONE `CREATE/DROP INDEX CONCURRENTLY` statement at a time before clicking the **Execute** play button, because running multiple statements together puts PostgreSQL in an implicit transaction block!
-> 🎤 = speak; ▶ = act.
+> [!TIP]
+> **How to read this live while recording (zero confusion!):**
+> - **Grey vertical bar (`>`) with `🎤 SAY ALOUD`** = **READ THIS OUT LOUD.** Speak *before* or *as* you click.
+> - **Bullet list with `🖱️ ACTION`** = **DO THIS WITH YOUR MOUSE/KEYBOARD — DO NOT READ ALOUD.**
+> - **Pause ~1 second after every click.** Avoid keyboard shortcuts (`F5`, `Cmd+S`); use visible toolbar icons and right-click menus.
+> - **`CONCURRENTLY` rule:** Highlight **ONE** `CREATE/DROP INDEX CONCURRENTLY` statement at a time before clicking the **Execute** play button (running multiple statements together triggers a PostgreSQL transaction-block error).
+
+### Quick Verified Reference (Exact Live Numbers on Your Machine)
+| Metric | Exact Baseline (Verified) | After Optimization |
+|---|---:|---:|
+| Status skew (`process_checks`) | `OK` 564,000 (94.00%) · `WARNING` 27,000 (4.50%) · `CRITICAL` 9,000 (1.50%) | Same |
+| Legacy non-PK indexes (`process_checks`) | `idx_pc_created_at_only` **12.88 MB** · `idx_pc_tenant_redundant` **4.02 MB** · `idx_pc_status_low_card` **3.99 MB** (**Total: 20.89 MB**) | All 3 dropped (`CONCURRENTLY`); 3 new indexes **~24 MB** (`< 30 MB` ✅) |
+| Query 1 (`OFFSET 25000`) | **~30 ms**, **55,924 buffers**, 30,583 rows filtered, `Incremental Sort` | **< 1 ms**, **~30 buffers**, direct `Index Scan` (keyset) |
+| Page 1000 Cursor (`OFFSET 24999`) | **`created_at = 2026-11-11 08:04:38+00`**, **`id = 439418`** | Locked verbatim in Step D4 below! |
+| Query 2 (`CRITICAL` alerts) | Ignored `idx_pc_status_low_card`! **3,339 buffers**, 3,267 rows filtered | **< 0.3 ms**, **< 10 buffers**, `Index Only Scan`, **`Heap Fetches: 0`** |
+| Query 3 (Open P1 join, 190 total / 31 in 30d) | `Seq Scan` on `check_incidents` (**119,810 rows filtered**, **1,872 buffers**, **~4.1 ms**) | **< 1 ms**, `Index Only Scan` on `check_incidents` (**~2 buffers**) |
+
+---
 
 ### SECTION A — Opening Goal Statement (`00:00 – 01:45`, max 2:00)
 
-▶ Click **Start Recording** in TaskRecorder, then click TaskRecorder's yellow minimize button. The Goal doc is visible.
+#### Step A1 — Start Recording & Deliver Opening Statement
 
-🎤 "My goal, displayed in the Google Docs window in the center of the screen, is to diagnose and optimize three slow production PostgreSQL queries on our 600,000-row brownfield process-monitoring database in pgAdmin, bringing every endpoint below 15 milliseconds execution time on warm cache while keeping total secondary index storage under 30 megabytes with zero-downtime concurrent rollouts.
-My starting inputs are the brownfield PostgreSQL database `process_monitor_db` — containing skewed multi-tenant process checks, incidents, and three legacy indexes — and the slow-query capture file `slow_api_queries.sql`.
-I'll work exclusively in pgAdmin across five phases: first, audit table skew and baseline secondary index footprint; second, profile all three slow queries with `EXPLAIN (ANALYZE, BUFFERS)` and the visual Explain graph; third, fix deep-page pagination with a composite index and keyset rewrite; fourth, build targeted partial covering indexes, fix a non-SARGable join predicate, and refresh visibility maps with `VACUUM ANALYZE`; and fifth, remove the redundant legacy indexes using `DROP INDEX CONCURRENTLY`, save the verified SQL migration file, and export the live index-footprint audit CSV.
-My acceptance criteria are: all three queries under 15 milliseconds, zero heap fetches on the partial covering scan, total non-primary-key index size under 30 megabytes, and zero blocking locks."
+**🖱️ ACTION (do first):**
+1. Click **Start Recording** in TaskRecorder.
+2. Immediately click TaskRecorder's **yellow Minimize button (`-`)** so only the **Goal Doc** is visible in the center of the screen.
 
-▶ Click the Goal doc window's **yellow minimize button**, then click the **pgAdmin 4** icon in the Dock.
+**🎤 SAY ALOUD (keep Goal Doc visible the whole time):**
+> "My goal, displayed in the Google Docs window in the center of the screen, is to diagnose and optimize three slow production PostgreSQL queries on our 600,000-row brownfield process-monitoring database in pgAdmin, bringing every endpoint below 15 milliseconds execution time and slashing wasted buffer I/O while keeping total secondary index storage under 30 megabytes with zero-downtime concurrent rollouts.
+>
+> My starting inputs are the brownfield PostgreSQL database `process_monitor_db` — containing skewed multi-tenant process checks, incidents, and three legacy indexes — and the slow-query capture file `slow_api_queries.sql`.
+>
+> I'll work exclusively in pgAdmin across five phases: first, audit table skew and baseline secondary index footprint; second, profile all three queries with `EXPLAIN (ANALYZE, BUFFERS)` and the visual Explain graph; third, fix deep-page pagination with a composite index and keyset rewrite; fourth, build targeted partial covering indexes, fix a non-SARGable join predicate, and refresh visibility maps with `VACUUM ANALYZE`; and fifth, remove the redundant legacy indexes using `DROP INDEX CONCURRENTLY`, save the verified SQL migration file, and export the live index-footprint audit CSV.
+>
+> My acceptance criteria are: every query well under 15 milliseconds with minimal buffer reads, zero heap fetches on the partial covering scan, total non-primary-key index size under 30 megabytes, and zero blocking locks."
+
+#### Step A2 — Switch from Goal Doc to pgAdmin
+
+**🎤 SAY ALOUD:**
+> "In the top-left corner of the Goal document window, I will click the yellow minimize button to hide the Goal document, and then click the pgAdmin 4 icon in the Dock to open our database workspace."
+
+**🖱️ ACTION:**
+1. Click the **yellow Minimize button (`-`)** in the top-left of Chrome (Goal Doc).
+2. Click the **pgAdmin 4** icon in the Dock.
+
+---
 
 ### SECTION B — Phase 1: Connect, Load Input & Baseline Audit (`01:45 – 07:00`)
 
-🎤 "In the left Object Explorer panel of pgAdmin, I'll click the arrow next to **Servers**, then click **Local Process Monitor (PG17)** to connect to our brownfield PostgreSQL database."
-▶ Expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables**.
+#### Step B1 — Connect & Inspect Brownfield Schema in Object Explorer
 
-🎤 "Expanding **Tables** in the left Object Explorer shows our three brownfield tables: `check_incidents`, `process_checks`, and `tenants`. Expanding **Indexes** under `process_checks` shows the primary key plus three legacy secondary indexes: `idx_pc_created_at_only`, `idx_pc_status_low_card`, and `idx_pc_tenant_redundant`."
-▶ Click the chevron next to `process_checks → Indexes` to display the 4 existing indexes visually.
+**🎤 SAY ALOUD:**
+> "In the left Object Explorer panel of pgAdmin, I will expand **Servers**, click **Local Process Monitor (PG17)** to connect to our brownfield PostgreSQL database, and expand **Databases**, **process_monitor_db**, **Schemas**, **public**, and **Tables**."
 
-🎤 "In the top toolbar of pgAdmin, I'll click the **Query Tool** icon — the database cylinder with a play symbol — to open a SQL editor connected to `process_monitor_db`."
-▶ Click **Query Tool** icon.
+**🖱️ ACTION:**
+1. Expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables**.
 
-🎤 "In the Query Tool toolbar at the top-left of the editor, I'll click the **Open File** folder icon to locate and load our slow-query capture `slow_api_queries.sql` from the Downloads folder."
-▶ Click **Open File** icon → navigate to `Downloads` → select **`slow_api_queries.sql`** → click **Open**.
+**🎤 SAY ALOUD:**
+> "Under **Tables** in the left Object Explorer, we see our three brownfield tables: `check_incidents`, `process_checks`, and `tenants`. I'll expand **Indexes** under `process_checks` to see the existing indexes: the primary key plus three legacy secondary indexes — `idx_pc_created_at_only`, `idx_pc_status_low_card`, and `idx_pc_tenant_redundant`."
 
-🎤 "Let's scroll slowly through `slow_api_queries.sql` in the center editor. The header states our four production constraints: under 15 milliseconds warm-cache execution, under 30 megabytes total non-PK index footprint, zero-downtime `CONCURRENTLY` rollouts, and an append-only `process_checks` table with no parent deletes."
-▶ Scroll slowly down `slow_api_queries.sql`, pointing at Queries 1, 2, and 3.
+**🖱️ ACTION:**
+1. Expand **`process_checks → Indexes`** and hover briefly over the 4 index names.
 
-🎤 "Before touching any query, I'll open a second Query Tool tab by clicking the **Query Tool** icon in the top toolbar so I can keep our baseline capture intact and run our catalog and skew audit in a working tab."
-▶ Click **Query Tool** icon (Tab 2 opens). Type and highlight this audit query:
+---
 
-```sql
--- 1. Check data skew on process_checks and check_incidents
-SELECT status, COUNT(*) AS rows,
-       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
-FROM process_checks
-GROUP BY status
-ORDER BY rows DESC;
-```
-🎤 "I'll click the **Execute script** play button in the Query Tool toolbar to inspect the status distribution on `process_checks`."
-▶ Click **Execute** button.
+#### Step B2 — Open Query Tool & Load `slow_api_queries.sql` (`input 2.sql`)
 
-🎤 "In the Data Output panel at the bottom, `OK` accounts for 94.00 percent — 564,000 rows — `WARNING` is 4.50 percent, and `CRITICAL` is only 1.50 percent, or 9,000 rows. That immediately tells us why a full B-tree index on `status` is an anti-pattern."
+**🎤 SAY ALOUD:**
+> "In the top toolbar of pgAdmin, I will click the **Query Tool** icon — the database cylinder with a play symbol — to open a SQL editor connected to `process_monitor_db`."
 
-▶ Below the first query, type (two blank lines down), highlight ONLY this new query, and click **Execute**:
-```sql
--- 2. Baseline index footprint (non-PK secondary indexes)
-SELECT
-    relname AS table_name,
-    indexrelname AS index_name,
-    pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
-    ROUND(pg_relation_size(indexrelid) / 1048576.0, 2) AS size_mb,
-    idx_scan
-FROM pg_stat_user_indexes
-WHERE schemaname = 'public'
-  AND indexrelname NOT LIKE '%_pkey'
-ORDER BY pg_relation_size(indexrelid) DESC;
-```
-🎤 "In the Data Output panel, our three legacy secondary indexes already consume around 25 to 30 megabytes total — nearly our entire 30-megabyte budget before we even add a useful index. Keeping them alongside new indexes would blow past the budget."
+**🖱️ ACTION:**
+1. Click the **Query Tool** icon in the top toolbar.
 
-### SECTION C — Phase 2: Baseline `EXPLAIN (ANALYZE, BUFFERS)` on All 3 Slow Queries (`07:00 – 12:30`)
+**🎤 SAY ALOUD:**
+> "In the Query Tool toolbar at the top-left of the editor, I will click the **Open File** folder icon to locate and load our slow-query capture `slow_api_queries.sql` from the Downloads folder."
 
-🎤 "I'll click the first tab, **`slow_api_queries.sql`**, at the top of the Query Tool panel to profile all three queries against the brownfield schema."
-▶ Click the `slow_api_queries.sql` tab.
+**🖱️ ACTION:**
+1. Click the **Open File** folder icon in the Query Tool toolbar.
+2. Navigate to **Downloads → `slow_api_queries.sql`** → click **Open**.
 
-🎤 "First, I'll drag-select **Query 1** — deep-page pagination for enterprise tenant 1 with `LIMIT 25 OFFSET 25000` — and click the **Execute** play button in the toolbar twice so we measure warm-cache performance rather than cold disk reads."
-▶ Highlight Query 1 (including `EXPLAIN (ANALYZE, BUFFERS)`), click **Execute** twice (pause ~1 s between clicks).
+**🎤 SAY ALOUD (while slowly scrolling down the file):**
+> "Scrolling through `slow_api_queries.sql` in the center editor, the header lays out our four production constraints: every endpoint under 15 milliseconds on warm cache, total non-PK secondary index size across `process_checks` and `check_incidents` under 30 megabytes, zero-downtime `CONCURRENTLY` rollouts, and an append-only `process_checks` table with no parent deletes in OLTP traffic. Below that are our three captured queries: deep-page tenant pagination, the rare `CRITICAL` alert feed, and the open P1 incident dashboard join."
 
-🎤 "Reading the Data Output plan for Query 1: notice the high execution time and thousands of shared buffer reads, plus a Sort or Bitmap Heap Scan discarding 25,000 rows just to return 25. I'll also highlight the `SELECT` portion of Query 1 and click the **Explain Analyze** button in the Query Tool toolbar — the icon next to the play button — to view the visual execution graph in the **Explain** tab at the bottom."
-▶ Highlight Query 1's `SELECT ... LIMIT 25 OFFSET 25000;` (without the `EXPLAIN` prefix) → click **Explain Analyze** button in the toolbar → click the **Explain** tab in the bottom panel, hover over the expensive node so the tooltip shows rows removed / buffers.
+**🖱️ ACTION:**
+1. Scroll slowly down `slow_api_queries.sql`, pausing briefly on Query 1, Query 2, and Query 3.
 
-🎤 "Next, I'll drag-select **Query 2** — the rare `CRITICAL` alert feed — and click **Execute** twice for warm cache."
-▶ Highlight Query 2 (with `EXPLAIN (ANALYZE, BUFFERS)`), click **Execute** twice.
+---
 
-🎤 "Look at Query 2's plan: Postgres uses `idx_pc_status_low_card` or a Bitmap Heap Scan touching thousands of scattered heap blocks across 9,000 critical rows and then sorts them in memory because the legacy index has no `created_at` ordering. Execution time and shared buffer hits are far above what a 50-row alert feed should cost."
+#### Step B3 — Open Working Tab & Audit Status Skew
 
-🎤 "Now I'll drag-select **Query 3** — the open `P1` incident dashboard join — and click **Execute** twice."
-▶ Highlight Query 3 (with `EXPLAIN (ANALYZE, BUFFERS)`), click **Execute** twice.
+**🎤 SAY ALOUD:**
+> "Before modifying anything, I will click the **Query Tool** icon in the top toolbar to open a second working tab so our original `slow_api_queries.sql` file stays intact, and run a status-distribution query on `process_checks`."
 
-🎤 "Look at Query 3's plan: it performs a Sequential Scan across all 120,000 rows of `check_incidents` filtering out over 99.8 percent of rows, and because `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC')` wraps `pc.created_at` in a function, the predicate is non-SARGable and cannot use any range index on `created_at`."
+**🖱️ ACTION:**
+1. Click the **Query Tool** icon (Tab 2 opens).
+2. Type this query into Tab 2:
+   ```sql
+   SELECT status, COUNT(*) AS rows,
+          ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS pct
+   FROM process_checks
+   GROUP BY status
+   ORDER BY rows DESC;
+   ```
+3. Click the **Execute script** (play) button in the Query Tool toolbar.
 
-### SECTION D — Phase 3: Fix Query 1 — Composite Index + Keyset Rewrite (`12:30 – 18:30`)
+**🎤 SAY ALOUD (pointing at Data Output):**
+> "In the Data Output panel at the bottom, `OK` accounts for 94.00 percent — 564,000 rows — `WARNING` is 4.50 percent with 27,000 rows, and `CRITICAL` is only 1.50 percent, or 9,000 rows. That immediately explains why a full B-tree index on `status` is an anti-pattern."
 
-🎤 "I'll switch back to our working **Query Tool** tab at the top to begin our optimizations. First, for Query 1: we need an index leading with the equality predicate `tenant_id`, followed by the sort keys `created_at DESC, id DESC`. Why NOT add a wide `INCLUDE (process_name, status, duration_ms)` clause to speed up `OFFSET 25000`? Because a wide covering index on 600,000 rows would exceed our 30-megabyte budget alone and `OFFSET` would STILL degrade linearly on page 5,000."
+---
 
-🎤 "Also notice the production constraint: we must use `CREATE INDEX CONCURRENTLY` so Postgres does not hold a `SHARE` lock blocking live writes. In pgAdmin, `CONCURRENTLY` must run outside a transaction block, so I'll highlight and execute **only** this single statement."
-▶ In Tab 2, type, highlight ONLY this single statement, and click **Execute**:
-```sql
-CREATE INDEX CONCURRENTLY idx_pc_tenant_created_id
-    ON process_checks (tenant_id, created_at DESC, id DESC);
-```
-*(Wait ~2–4 seconds for `CREATE INDEX` to complete.)*
+#### Step B4 — Audit Baseline Non-PK Index Footprint
 
-🎤 "Now let's test whether the composite index alone fixes `OFFSET 25000`. I'll click the **`slow_api_queries.sql`** tab, highlight Query 1, and click **Execute**."
-▶ Tab 1 → highlight Query 1 → click **Execute**.
+**🎤 SAY ALOUD:**
+> "Next, two lines below in Tab 2, I will query `pg_stat_user_indexes` and `pg_relation_size` for `process_checks` and `check_incidents` to measure our baseline non-primary-key index footprint against the 30-megabyte cap."
 
-🎤 "Look at the plan in Data Output: even with a perfect composite index matching `WHERE` and `ORDER BY`, `OFFSET 25000` still forces Postgres to walk 25,025 index entries and fetch thousands of heap pages — taking well over our 15-millisecond SLA and degrading linearly with depth. That proves an index alone cannot fix deep `OFFSET` pagination."
+**🖱️ ACTION:**
+1. Press Enter twice below the first query and type:
+   ```sql
+   SELECT
+       relname AS table_name,
+       indexrelname AS index_name,
+       pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
+       ROUND(pg_relation_size(indexrelid) / 1048576.0, 2) AS size_mb,
+       idx_scan
+   FROM pg_stat_user_indexes
+   WHERE schemaname = 'public'
+     AND relname IN ('process_checks', 'check_incidents')
+     AND indexrelname NOT LIKE '%_pkey'
+   ORDER BY pg_relation_size(indexrelid) DESC;
+   ```
+2. Highlight **ONLY** this second `SELECT` query and click the **Execute** play button.
 
-🎤 "I'll switch back to Tab 2 and grab the exact `(created_at, id)` cursor at row 25,000 — which is what our API returns as `nextCursor` at the bottom of page 1,000 — and then benchmark the **keyset (seek) pagination** rewrite."
-▶ In Tab 2, type, highlight ONLY this cursor lookup, and click **Execute**:
-```sql
--- Fetch the page-1000 boundary cursor (row 25,000)
-SELECT created_at, id
-FROM process_checks
-WHERE tenant_id = 1
-  AND created_at >= TIMESTAMPTZ '2026-08-30 00:00:00+00'
-ORDER BY created_at DESC, id DESC
-LIMIT 1 OFFSET 24999;
-```
-▶ Read the returned `created_at` and `id` values from Data Output (note them aloud!), then type the keyset query below substituting that exact timestamp and id, highlight ONLY the keyset query, and click **Execute** twice:
-```sql
--- Query 1 Rewritten: Keyset (seek) pagination using matching (DESC, DESC) tuple comparison
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT id, tenant_id, process_name, status, duration_ms, created_at
-FROM process_checks
-WHERE tenant_id = 1
-  AND created_at >= TIMESTAMPTZ '2026-08-30 00:00:00+00'
-  AND (created_at, id) < (TIMESTAMPTZ '<PASTE_CURSOR_TS>', <PASTE_CURSOR_ID>)
-ORDER BY created_at DESC, id DESC
-LIMIT 25;
-```
-🎤 "Look at the Data Output now: execution time dropped to **around 1 millisecond** — well under our 15-millisecond target — with only a few dozen shared buffer hits instead of tens of thousands. Notice why `(created_at, id) < (...)` works as a direct B-tree index seek here: both columns share the same `DESC, DESC` sort direction as the index. If one were ascending and the other descending, Postgres could not use a tuple index condition."
+**🎤 SAY ALOUD (pointing at the 3 rows in Data Output):**
+> "In Data Output, our three legacy indexes already take **20.89 megabytes**: `idx_pc_created_at_only` at 12.88 megabytes, `idx_pc_tenant_redundant` at 4.02 megabytes, and `idx_pc_status_low_card` at 3.99 megabytes. That leaves less than 10 megabytes of headroom under our 30-megabyte cap — meaning if we add new indexes without cleaning up these legacy ones, we will violate our storage budget."
+
+---
+
+### SECTION C — Phase 2: Baseline `EXPLAIN (ANALYZE, BUFFERS)` on All 3 Queries (`07:00 – 12:30`)
+
+#### Step C1 — Profile Query 1 (Deep `OFFSET 25000`) + Visual Explain Graph
+
+**🎤 SAY ALOUD:**
+> "I will click the first tab, `slow_api_queries.sql`, at the top of the Query Tool panel, highlight Query 1 including `EXPLAIN (ANALYZE, BUFFERS)`, and click the **Execute** play button twice so we measure warm-cache performance."
+
+**🖱️ ACTION:**
+1. Click the **`slow_api_queries.sql`** tab.
+2. Drag-select **Query 1** (lines starting with `EXPLAIN (ANALYZE, BUFFERS)` down through `LIMIT 25 OFFSET 25000;`).
+3. Click **Execute** twice (pause ~1 second between clicks).
+
+**🎤 SAY ALOUD (pointing at the plan lines in Data Output):**
+> "Reading the plan in Data Output: Query 1 executes in around **30 milliseconds** — violating our 15-millisecond SLA — and look at the I/O cost: **`55,924` shared buffer hits**, which is over 430 megabytes of page reads just to return 25 rows! Postgres walks `idx_pc_created_at_only` backward, throws away **30,583 rows** with a `tenant_id = 1` heap filter, and runs an `Incremental Sort` just to discard the first 25,000 rows."
+
+**🎤 SAY ALOUD:**
+> "Let's also inspect this visually: I will highlight just the `SELECT` body of Query 1 without the `EXPLAIN` prefix, and click the **Explain Analyze** button in the Query Tool toolbar to view pgAdmin's visual execution graph."
+
+**🖱️ ACTION:**
+1. Drag-select Query 1's `SELECT id, tenant_id ... LIMIT 25 OFFSET 25000;` (skip the `EXPLAIN (ANALYZE, BUFFERS)` line).
+2. Click the **Explain Analyze** button (next to the play button in the toolbar).
+3. Click the **Explain** tab in the bottom panel and hover over the **Index Scan Backward** and **Incremental Sort** nodes so the tooltips appear (~5 seconds).
+
+---
+
+#### Step C2 — Profile Query 2 (`CRITICAL` Alert Feed)
+
+**🎤 SAY ALOUD:**
+> "Next, in `slow_api_queries.sql`, I will drag-select **Query 2** — our rare `CRITICAL` alert feed — and click **Execute** twice for warm cache."
+
+**🖱️ ACTION:**
+1. Click the **Data Output** tab at the bottom.
+2. Drag-select **Query 2** (with `EXPLAIN (ANALYZE, BUFFERS)`).
+3. Click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at the plan in Data Output):**
+> "Look at Query 2's plan — this is a classic PostgreSQL planner insight. Even though the legacy index `idx_pc_status_low_card` exists, Postgres **completely ignores it**! Instead, it scans `idx_pc_created_at_only` backward, discards **3,267 rows** with a `status = 'CRITICAL'` filter, and burns **3,339 shared buffer hits** — about 26 megabytes of buffer I/O — just to fetch 50 rows. Even worse, once we drop `idx_pc_created_at_only` to meet our storage budget, Query 2 would collapse into a slow Bitmap Heap Scan or Sequential Scan unless we replace it with a proper partial covering index."
+
+---
+
+#### Step C3 — Profile Query 3 (Open P1 Incident Join)
+
+**🎤 SAY ALOUD:**
+> "Now I will drag-select **Query 3** — the open P1 incident dashboard join — and click **Execute** twice."
+
+**🖱️ ACTION:**
+1. Drag-select **Query 3** (with `EXPLAIN (ANALYZE, BUFFERS)`).
+2. Click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at the plan in Data Output):**
+> "Look at Query 3's plan: it runs a full **Sequential Scan** across all 120,000 rows of `check_incidents`, throwing away **119,810 rows** — over 99.8 percent of the table — and reading **1,112 shared buffers** just to find **190 open P1 rows**, then probing `process_checks` 190 times (`1,872` total buffers, around 4 milliseconds) with a non-SARGable `DATE_TRUNC` filter wrapping `pc.created_at`. On a larger production table under load, that full sequential scan on every dashboard refresh becomes a severe bottleneck."
+
+---
+
+### SECTION D — Phase 3: Fix Query 1 — Composite Index + Keyset Pagination (`12:30 – 18:30`)
+
+#### Step D1 — Build Composite Index `idx_pc_tenant_created_id` (`CONCURRENTLY`)
+
+**🎤 SAY ALOUD:**
+> "I will switch back to our working **Query Tool** tab at the top to build our first index for Query 1: `idx_pc_tenant_created_id` on `(tenant_id, created_at DESC, id DESC)`. Why NOT add a wide `INCLUDE` clause to speed up `OFFSET 25000`? Because a wide covering index across 600,000 rows would blow past our 30-megabyte budget on its own, and `OFFSET` would still degrade linearly on deeper pages.
+>
+> Because production traffic is live, I will use `CREATE INDEX CONCURRENTLY` so Postgres does not take a blocking `SHARE` lock on writes. And because `CONCURRENTLY` cannot run inside a transaction block, I will highlight and execute **only** this single statement."
+
+**🖱️ ACTION:**
+1. Click **Tab 2** (working Query Tool tab).
+2. Two lines below the audit query, type:
+   ```sql
+   CREATE INDEX CONCURRENTLY idx_pc_tenant_created_id
+       ON process_checks (tenant_id, created_at DESC, id DESC);
+   ```
+3. Highlight **ONLY** those two lines and click **Execute**. *(Wait ~2–4 s for `CREATE INDEX` to succeed.)*
+
+---
+
+#### Step D2 — Prove Composite Index Alone Still Fails on Deep `OFFSET 25000`
+
+**🎤 SAY ALOUD:**
+> "Now let's test whether this composite index alone solves Query 1's `OFFSET 25000`. I'll click the `slow_api_queries.sql` tab, highlight Query 1, and click **Execute** twice."
+
+**🖱️ ACTION:**
+1. Click **`slow_api_queries.sql`** tab.
+2. Highlight **Query 1** and click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at Data Output):**
+> "Look at Data Output: Postgres switched to `Index Scan using idx_pc_tenant_created_id` and eliminated the `Incremental Sort` and the 30,583 filtered rows — **yet it still scans 25,025 index entries and hits over 25,000 shared heap buffers** because `OFFSET 25000` forces Postgres to visit and discard 25,000 rows before returning row 25,001! That proves an index alone cannot fix deep `OFFSET` pagination — we have to rewrite the query to **keyset (seek) pagination**."
+
+---
+
+#### Step D3 — Fetch Page 1000 Cursor `(created_at, id)`
+
+**🎤 SAY ALOUD:**
+> "I will switch back to Tab 2 and fetch the exact `(created_at, id)` boundary of row 25,000 — which is the `nextCursor` our API returns at the bottom of page 1,000."
+
+**🖱️ ACTION:**
+1. Click **Tab 2**.
+2. Below the `CREATE INDEX` statement, type, highlight **ONLY** this query, and click **Execute**:
+   ```sql
+   SELECT created_at, id
+   FROM process_checks
+   WHERE tenant_id = 1
+     AND created_at >= TIMESTAMPTZ '2026-08-30 00:00:00+00'
+   ORDER BY created_at DESC, id DESC
+   LIMIT 1 OFFSET 24999;
+   ```
+
+**🎤 SAY ALOUD (reading the exact row in Data Output):**
+> "Data Output returns `created_at = 2026-11-11 08:04:38+00` and `id = 439418`. That tuple is our deterministic keyset cursor."
+
+---
+
+#### Step D4 — Benchmark Rewritten Query 1 (Keyset Pagination)
+
+**🎤 SAY ALOUD:**
+> "Below that in Tab 2, I will type and run the rewritten Query 1 using row-value tuple comparison `(created_at, id) < ('2026-11-11 08:04:38+00', 439418)` with `LIMIT 25` and no `OFFSET`. Notice why Postgres can use a direct B-tree index seek here: both `created_at` and `id` share the exact same `DESC, DESC` sort direction in our index — if one were ascending and the other descending, tuple seeking would not use the index cleanly."
+
+**🖱️ ACTION:**
+1. Below the cursor query, type:
+   ```sql
+   EXPLAIN (ANALYZE, BUFFERS)
+   SELECT id, tenant_id, process_name, status, duration_ms, created_at
+   FROM process_checks
+   WHERE tenant_id = 1
+     AND created_at >= TIMESTAMPTZ '2026-08-30 00:00:00+00'
+     AND (created_at, id) < (TIMESTAMPTZ '2026-11-11 08:04:38+00', 439418)
+   ORDER BY created_at DESC, id DESC
+   LIMIT 25;
+   ```
+2. Highlight **ONLY** this query and click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at Data Output):**
+> "Look at Data Output now: `Index Scan using idx_pc_tenant_created_id`, execution time **under 1 millisecond** — down from 30 milliseconds — and shared buffer hits collapsed from **55,924 down to around 30**, an almost 2,000-times reduction in buffer I/O, constant `O(log N)` even on page 10,000."
+
+---
 
 ### SECTION E — Phase 4: Partial Covering Indexes, SARGable Rewrite & `VACUUM ANALYZE` (`18:30 – 24:30`)
 
-🎤 "Next, Query 2 — the `CRITICAL` alert feed. Let's check our budget first: `idx_pc_tenant_created_id` alone is ~21 to 24 megabytes, leaving only ~6 to 8 megabytes under our 30-megabyte non-PK cap. Adding a full composite index on `(status, created_at DESC, id DESC)` across all 600,000 rows would add another ~24 megabytes, blowing our budget and taxing 94 percent of writes that are `OK`."
+#### Step E1 — Create Partial Covering Index for Query 2 (`CRITICAL` = 1.5%)
 
-🎤 "Instead, because `CRITICAL` is only 1.5 percent of rows — 9,000 rows — I'll create a **partial covering index** with `WHERE status = 'CRITICAL'` and `INCLUDE (tenant_id, process_name, duration_ms)`. It should be under 1 megabyte and enable an Index Only Scan. Again, I'll highlight ONLY this single `CONCURRENTLY` statement and click **Execute**."
-▶ Type, highlight ONLY this statement, and click **Execute**:
-```sql
-CREATE INDEX CONCURRENTLY idx_pc_critical_partial
-    ON process_checks (created_at DESC, id DESC)
-    INCLUDE (tenant_id, process_name, duration_ms)
-    WHERE status = 'CRITICAL';
-```
+**🎤 SAY ALOUD:**
+> "Next, Query 2 — the `CRITICAL` alert feed. Our new `idx_pc_tenant_created_id` index alone uses over 20 megabytes of our 30-megabyte budget. Creating a full composite index on `(status, created_at DESC, id DESC)` across all 600,000 rows would add another ~24 megabytes, blowing past our budget and slowing down 94 percent of writes that are `OK`.
+>
+> Instead, because `CRITICAL` is only 1.5 percent of rows — 9,000 rows — I will create a **partial covering index** `idx_pc_critical_partial` with `WHERE status = 'CRITICAL'` and `INCLUDE (tenant_id, process_name, duration_ms)`. It should sit under 1 megabyte and support an Index Only Scan. Again, I will highlight and run ONLY this single `CONCURRENTLY` statement."
 
-🎤 "Now Query 3 — the open P1 incident join. Only about 190 out of 120,000 rows in `check_incidents` have `resolved_at IS NULL AND severity = 'P1'`. Normally you might ask whether we need a full foreign-key index on `check_incidents(check_id)` to prevent parent-delete table scans — remember Constraint 4: `process_checks` is an append-only log with no parent deletes in OLTP. So instead of spending ~3 megabytes on a full FK index, I'll create a tiny partial covering index on just the ~190 open P1 rows."
-▶ Type, highlight ONLY this statement, and click **Execute**:
-```sql
-CREATE INDEX CONCURRENTLY idx_ci_open_p1_partial
-    ON check_incidents (check_id)
-    INCLUDE (incident_id, assigned_team)
-    WHERE resolved_at IS NULL AND severity = 'P1';
-```
+**🖱️ ACTION:**
+1. In Tab 2, type:
+   ```sql
+   CREATE INDEX CONCURRENTLY idx_pc_critical_partial
+       ON process_checks (created_at DESC, id DESC)
+       INCLUDE (tenant_id, process_name, duration_ms)
+       WHERE status = 'CRITICAL';
+   ```
+2. Highlight **ONLY** those 4 lines and click **Execute**.
 
-🎤 "Here is a PostgreSQL detail many developers miss: an `INCLUDE` covering index only gives a true zero-heap-fetch **Index Only Scan** when the table's **visibility map** is up to date. I'll run `VACUUM ANALYZE` on both tables now so the planner has fresh statistics and clean visibility-map bits."
-▶ Type, highlight ONLY `VACUUM ANALYZE process_checks;`, click **Execute**; then highlight ONLY `VACUUM ANALYZE check_incidents;`, click **Execute**.
+---
 
-🎤 "Let's verify Query 2 first: I'll switch to **`slow_api_queries.sql`**, highlight Query 2, and click **Execute** twice."
-▶ Tab 1 → highlight Query 2 → click **Execute** twice.
+#### Step E2 — Create Partial Covering Index for Query 3 (Open P1 Incidents = 190 rows)
 
-🎤 "Look at Data Output for Query 2: **`Index Only Scan using idx_pc_critical_partial`**, **`Heap Fetches: 0`**, and execution time **under 1 millisecond**! Zero heap pages touched."
+**🎤 SAY ALOUD:**
+> "Now Query 3 — the open P1 incident join. Out of 120,000 rows in `check_incidents`, only 190 rows match `resolved_at IS NULL AND severity = 'P1'`. Normally we'd weigh whether we need a full foreign-key index on `check_incidents(check_id)` (~3 megabytes) to prevent parent-delete table scans — remember Constraint 4 says `process_checks` is an append-only event log with no parent deletes in OLTP. So a tiny partial covering index on just those 190 open P1 rows (~16 to 32 kilobytes) saves 99 percent of the storage and avoids write overhead on resolved incidents."
 
-🎤 "Now back on Tab 2, let's rewrite Query 3 to replace the non-SARGable `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` with the mathematically equivalent SARGable UTC range `pc.created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'`, highlight it, and click **Execute** twice."
-▶ In Tab 2, type, highlight ONLY this rewritten Query 3, and click **Execute** twice:
-```sql
--- Query 3 Rewritten: SARGable UTC range predicate + partial open-P1 index
-EXPLAIN (ANALYZE, BUFFERS)
-SELECT pc.tenant_id, pc.process_name, ci.incident_id, ci.assigned_team, pc.created_at
-FROM check_incidents ci
-JOIN process_checks pc ON pc.id = ci.check_id
-WHERE ci.resolved_at IS NULL
-  AND ci.severity = 'P1'
-  AND pc.created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'
-ORDER BY pc.created_at DESC
-LIMIT 50;
-```
-🎤 "Look at Data Output for Query 3: **`Index Only Scan using idx_ci_open_p1_partial`** driving a tiny Nested Loop into `process_checks_pkey`, executing in **under 2 milliseconds** — down from scanning 120,000 rows."
+**🖱️ ACTION:**
+1. In Tab 2, type:
+   ```sql
+   CREATE INDEX CONCURRENTLY idx_ci_open_p1_partial
+       ON check_incidents (check_id)
+       INCLUDE (incident_id, assigned_team)
+       WHERE resolved_at IS NULL AND severity = 'P1';
+   ```
+2. Highlight **ONLY** those 4 lines and click **Execute**.
+
+---
+
+#### Step E3 — Refresh Visibility Map with `VACUUM ANALYZE`
+
+**🎤 SAY ALOUD:**
+> "Here is a critical PostgreSQL detail many developers overlook: an `INCLUDE` covering index only produces a zero-heap-fetch **Index Only Scan** when the table's **visibility map** marks pages as all-visible. I will run `VACUUM ANALYZE` on `process_checks` and `check_incidents` one at a time so Postgres updates both planner statistics and visibility maps."
+
+**🖱️ ACTION:**
+1. In Tab 2, type:
+   ```sql
+   VACUUM ANALYZE process_checks;
+   VACUUM ANALYZE check_incidents;
+   ```
+2. Highlight **ONLY** `VACUUM ANALYZE process_checks;` → click **Execute**.
+3. Highlight **ONLY** `VACUUM ANALYZE check_incidents;` → click **Execute**.
+
+---
+
+#### Step E4 — Verify Query 2 (`Index Only Scan`, `Heap Fetches: 0`)
+
+**🎤 SAY ALOUD:**
+> "Let's verify Query 2 first. I will click the `slow_api_queries.sql` tab, highlight Query 2, and click **Execute** twice."
+
+**🖱️ ACTION:**
+1. Click **`slow_api_queries.sql`** tab.
+2. Highlight **Query 2** and click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at Data Output):**
+> "Look at Data Output for Query 2: **`Index Only Scan using idx_pc_critical_partial`**, **`Heap Fetches: 0`**, shared buffers dropped from **3,339 down to under 10**, and execution time is **well under 1 millisecond**."
+
+---
+
+#### Step E5 — Rewrite & Verify Query 3 (SARGable UTC Range + Partial Open-P1 Index)
+
+**🎤 SAY ALOUD:**
+> "Back in Tab 2, I will rewrite Query 3 to replace the non-SARGable `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` with the mathematically equivalent SARGable range `pc.created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'`, and run `EXPLAIN (ANALYZE, BUFFERS)` twice."
+
+**🖱️ ACTION:**
+1. Click **Tab 2**.
+2. Below `VACUUM ANALYZE`, type:
+   ```sql
+   EXPLAIN (ANALYZE, BUFFERS)
+   SELECT pc.tenant_id, pc.process_name, ci.incident_id, ci.assigned_team, pc.created_at
+   FROM check_incidents ci
+   JOIN process_checks pc ON pc.id = ci.check_id
+   WHERE ci.resolved_at IS NULL
+     AND ci.severity = 'P1'
+     AND pc.created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'
+   ORDER BY pc.created_at DESC
+   LIMIT 50;
+   ```
+3. Highlight **ONLY** this query and click **Execute** twice.
+
+**🎤 SAY ALOUD (pointing at Data Output):**
+> "Look at Data Output for Query 3: the 120,000-row Sequential Scan on `check_incidents` is completely gone — replaced by **`Index Only Scan using idx_ci_open_p1_partial`** with **`Heap Fetches: 0`** touching just a couple of buffers, driving a tight Nested Loop into `process_checks_pkey`, returning all 31 matching rows in **around 1 millisecond**."
+
+---
 
 ### SECTION F — Phase 5: Index Hygiene, Save Migration & Export Audit CSV (`24:30 – 29:30`)
 
-🎤 "Now let's check our 30-megabyte secondary-index budget before removing legacy indexes. I'll re-run our index-footprint audit query in Tab 2."
-▶ Highlight and run the `pg_stat_user_indexes` audit query (with a `SUM` / total check):
-```sql
-SELECT
-    relname AS table_name,
-    indexrelname AS index_name,
-    pg_size_pretty(pg_relation_size(indexrelid)) AS index_size,
-    ROUND(pg_relation_size(indexrelid) / 1048576.0, 2) AS size_mb,
-    idx_scan,
-    idx_tup_read,
-    idx_tup_fetch
-FROM pg_stat_user_indexes
-WHERE schemaname = 'public'
-  AND indexrelname NOT LIKE '%_pkey'
-ORDER BY pg_relation_size(indexrelid) DESC;
-```
-🎤 "In Data Output, notice two things: first, our two new partial indexes are tiny — under 1 megabyte combined — while the three legacy indexes (`idx_pc_created_at_only`, `idx_pc_status_low_card`, `idx_pc_tenant_redundant`) are completely superseded and push our combined non-PK footprint well over 30 megabytes. Second, dropping them with a bare `DROP INDEX` would take an `ACCESS EXCLUSIVE` lock and stall live queries, so I will drop each one individually using **`DROP INDEX CONCURRENTLY`**."
+#### Step F1 — Check Combined Index Size (Proves We Exceed 30 MB Before Cleanup)
 
-▶ Type the 3 `DROP` statements, highlight and execute **one at a time**:
-```sql
-DROP INDEX CONCURRENTLY IF EXISTS idx_pc_created_at_only;
-DROP INDEX CONCURRENTLY IF EXISTS idx_pc_status_low_card;
-DROP INDEX CONCURRENTLY IF EXISTS idx_pc_tenant_redundant;
-```
+**🎤 SAY ALOUD:**
+> "Before dropping anything, let's check our combined secondary index size across `process_checks` and `check_incidents` using a `GROUPING SETS` rollup on `pg_stat_user_indexes`."
 
-🎤 "Now I'll re-run the `pg_stat_user_indexes` audit query PLUS a total-size rollup to confirm we are strictly under our 30-megabyte constraint."
-▶ Highlight and run:
-```sql
-SELECT
-    COALESCE(relname, 'TOTAL_NON_PK_INDEXES') AS table_name,
-    COALESCE(indexrelname, '---') AS index_name,
-    pg_size_pretty(SUM(pg_relation_size(indexrelid))) AS index_size,
-    ROUND(SUM(pg_relation_size(indexrelid)) / 1048576.0, 2) AS size_mb,
-    SUM(idx_scan) AS idx_scans,
-    SUM(idx_tup_read) AS idx_tup_read,
-    SUM(idx_tup_fetch) AS idx_tup_fetch
-FROM pg_stat_user_indexes
-WHERE schemaname = 'public'
-  AND indexrelname NOT LIKE '%_pkey'
-GROUP BY GROUPING SETS ((relname, indexrelname), ())
-ORDER BY table_name = 'TOTAL_NON_PK_INDEXES', size_mb DESC;
-```
-🎤 "Look at the bottom `TOTAL_NON_PK_INDEXES` row in Data Output: total non-PK secondary index size is now around 22 to 25 megabytes — strictly under our 30-megabyte budget — and every remaining index has active scans from our verification queries. In the Data Output toolbar at the bottom-left, I'll click the **Save results to file** (download arrow) icon to export this live audit table as `index_footprint_and_stats_audit.csv` in Downloads."
-▶ Click **Save results to file (Download CSV)** icon in the Data Output toolbar → save as **`index_footprint_and_stats_audit.csv`** in `~/Downloads`.
+**🖱️ ACTION:**
+1. In Tab 2, type, highlight **ONLY** this query, and click **Execute**:
+   ```sql
+   SELECT
+       COALESCE(relname, 'TOTAL_NON_PK_INDEXES') AS table_name,
+       COALESCE(indexrelname, '---') AS index_name,
+       pg_size_pretty(SUM(pg_relation_size(indexrelid))) AS index_size,
+       ROUND(SUM(pg_relation_size(indexrelid)) / 1048576.0, 2) AS size_mb,
+       SUM(idx_scan) AS idx_scans,
+       SUM(idx_tup_read) AS idx_tup_read,
+       SUM(idx_tup_fetch) AS idx_tup_fetch
+   FROM pg_stat_user_indexes
+   WHERE schemaname = 'public'
+     AND relname IN ('process_checks', 'check_incidents')
+     AND indexrelname NOT LIKE '%_pkey'
+   GROUP BY GROUPING SETS ((relname, indexrelname), ())
+   ORDER BY table_name = 'TOTAL_NON_PK_INDEXES', size_mb DESC;
+   ```
 
-🎤 "Now I'll open one clean **Query Tool** tab (clicking the **Query Tool** icon in the top toolbar) to assemble and save our verified production migration & query-rewrite script `V002__process_checks_index_and_keyset.sql`."
-▶ Open Tab 3, copy/paste the verified `CREATE INDEX CONCURRENTLY`, `VACUUM ANALYZE`, `DROP INDEX CONCURRENTLY`, and rewritten Query 1 & Query 3 blocks (using right-click Copy/Paste from Tab 2 so typing stays low!), then click the **Save File** floppy-disk icon in the Query Tool toolbar → save as **`V002__process_checks_index_and_keyset.sql`** in `~/Downloads`.
+**🎤 SAY ALOUD (pointing at the `TOTAL_NON_PK_INDEXES` row):**
+> "Look at the bottom `TOTAL_NON_PK_INDEXES` row: with both the old and new indexes present, we are well over our 30-megabyte limit — around 45 megabytes — while our two new partial indexes (`idx_pc_critical_partial` and `idx_ci_open_p1_partial`) are under 1 megabyte combined. And `idx_pc_status_low_card` and `idx_pc_tenant_redundant` have zero scans."
 
-🎤 "Let's also right-click **Indexes** under `process_checks` in the left Object Explorer and click **Refresh**, so we visually confirm only the primary key plus our two optimized indexes (`idx_pc_tenant_created_id` and `idx_pc_critical_partial`) remain."
-▶ Right-click `process_checks → Indexes → Refresh`, then `check_incidents → Indexes → Refresh`.
+---
 
-### SECTION G — Verification & Verbal Epilogue (`29:30 – 33:00`, max 4:00, zero typing)
+#### Step F2 — Drop All 3 Redundant Legacy Indexes (`DROP INDEX CONCURRENTLY`)
 
-▶ Keep Tab 2's final `TOTAL_NON_PK_INDEXES` output visible while hovering calmly over the Object Explorer indexes and the saved `.sql` tab.
+**🎤 SAY ALOUD:**
+> "A bare `DROP INDEX` takes an `ACCESS EXCLUSIVE` lock that stalls live queries, so I will drop each of the three superseded legacy indexes individually using **`DROP INDEX CONCURRENTLY`** outside a transaction block."
 
-🎤 "All acceptance criteria are met and verified on live PostgreSQL execution plans: all three production queries execute well under 15 milliseconds on warm cache — Query 1 down to ~1 millisecond via keyset pagination, Query 2 under 1 millisecond via an Index Only Scan with zero heap fetches, and Query 3 under 2 milliseconds via a partial open-P1 index and SARGable join predicate. Total non-PK secondary index storage dropped below our 30-megabyte budget, every DDL operation used `CONCURRENTLY` outside transaction blocks, and both deliverables — `V002__process_checks_index_and_keyset.sql` and `index_footprint_and_stats_audit.csv` — are saved in Downloads.
+**🖱️ ACTION:**
+1. In Tab 2, type:
+   ```sql
+   DROP INDEX CONCURRENTLY IF EXISTS idx_pc_created_at_only;
+   DROP INDEX CONCURRENTLY IF EXISTS idx_pc_status_low_card;
+   DROP INDEX CONCURRENTLY IF EXISTS idx_pc_tenant_redundant;
+   ```
+2. Highlight **ONLY** line 1 (`idx_pc_created_at_only`) → click **Execute**.
+3. Highlight **ONLY** line 2 (`idx_pc_status_low_card`) → click **Execute**.
+4. Highlight **ONLY** line 3 (`idx_pc_tenant_redundant`) → click **Execute**.
 
-My approach was to measure data skew, index footprint, and buffer reads before changing anything, prove with `EXPLAIN (ANALYZE, BUFFERS)` why an index alone does not cure `OFFSET 25000`, and only drop legacy indexes after confirming the new plans were active.
+---
 
-The key judgment calls were: rewriting Query 1 to `(DESC, DESC)` keyset pagination rather than adding a budget-busting covering index for `OFFSET`; replacing full status and foreign-key indexes with targeted partial indexes matched to the 1.5 percent `CRITICAL` and ~190-row open-P1 slices; running `VACUUM ANALYZE` to update visibility maps for zero-heap-fetch Index Only Scans; and removing the three redundant legacy indexes via `DROP INDEX CONCURRENTLY`.
+#### Step F3 — Re-Run Audit Query & Export `index_footprint_and_stats_audit.csv` (`final output 2.csv`)
 
-One limitation and next step: this assumes `process_checks` stays append-only (if hard deletes were introduced later, we would add a full `check_incidents(check_id)` FK index or partition archival), and keyset pagination replaces arbitrary jump-to-page-1000 UI controls with next/previous cursors. In the next task of this chain, we will build on this optimized schema to add a `NOT NULL` SLA column and constraint under a strict 2-second `lock_timeout`.
+**🎤 SAY ALOUD:**
+> "Now I will re-run the `GROUPING SETS` index-audit query right above to confirm our final footprint and export the live results as a CSV."
 
-The core principle a less experienced engineer often misses: never judge a query fix by execution time alone in isolation — always check shared buffer reads, heap fetches, write amplification, total index footprint, and lock modes (`CONCURRENTLY`), because an unmeasured index can fix one endpoint while silently breaking production writes or locks. Thank you."
+**🖱️ ACTION:**
+1. Highlight the `GROUPING SETS` audit query from Step F1 and click **Execute**.
 
-▶ Bring TaskRecorder forward → click **Stop Recording** → wait for **Idle**.
+**🎤 SAY ALOUD (pointing at `TOTAL_NON_PK_INDEXES`):**
+> "Look at Data Output: only our three targeted indexes remain, every single one has active scans, and `TOTAL_NON_PK_INDEXES` is now cleanly under our 30-megabyte budget. In the Data Output toolbar at the bottom-left, I will click the **Save results to file** download icon to export this live audit as `index_footprint_and_stats_audit.csv` in Downloads."
+
+**🖱️ ACTION:**
+1. Click the **Save results to file (Download CSV)** icon in the Data Output toolbar.
+2. Save as **`index_footprint_and_stats_audit.csv`** inside **`~/Downloads`**.
+
+---
+
+#### Step F4 — Save Clean Migration Script `V002__process_checks_index_and_keyset.sql` (`final output 1.sql`) & Refresh Object Explorer
+
+**🎤 SAY ALOUD:**
+> "Next, I will click the **Query Tool** icon in the top toolbar to open a clean third tab, assemble our verified production migration and rewritten queries by copying them from Tab 2, and save the script as `V002__process_checks_index_and_keyset.sql` in Downloads."
+
+**🖱️ ACTION:**
+1. Click the **Query Tool** icon (Tab 3 opens).
+2. Right-click **Copy** / **Paste** from Tab 2 into Tab 3 so Tab 3 contains cleanly:
+   - the 3 `CREATE INDEX CONCURRENTLY` statements
+   - the 2 `VACUUM ANALYZE` statements
+   - the 3 `DROP INDEX CONCURRENTLY` statements
+   - the rewritten Query 1 (keyset) and Query 3 (SARGable) queries
+3. Click the **Save File** floppy-disk icon in the Query Tool toolbar → save as **`V002__process_checks_index_and_keyset.sql`** in **`~/Downloads`**.
+
+**🎤 SAY ALOUD:**
+> "Finally, in the left Object Explorer, I will right-click **Indexes** under `process_checks` and click **Refresh**, and do the same under `check_incidents`, to visually verify the final schema state."
+
+**🖱️ ACTION:**
+1. Right-click **`process_checks → Indexes → Refresh`**.
+2. Right-click **`check_incidents → Indexes → Refresh`**.
+
+---
+
+### SECTION G — Verification & Verbal Epilogue (`29:30 – 33:00`, max 4:00, ZERO typing!)
+
+**🖱️ ACTION:**
+1. Click **Tab 2** so the final `TOTAL_NON_PK_INDEXES` audit table (< 30 MB) is visible in Data Output, and move the mouse calmly over the Object Explorer indexes while speaking.
+
+**🎤 SAY ALOUD:**
+> "All acceptance criteria are met and verified on live PostgreSQL execution plans: Query 1 dropped from around 30 milliseconds and 55,924 shared buffer hits down to under 1 millisecond and ~30 buffers via keyset pagination; Query 2 dropped from 3,339 buffer hits to under 10 buffers with an Index Only Scan and zero heap fetches; and Query 3 eliminated its 120,000-row sequential scan in favor of a tiny open-P1 partial Index Only Scan running in around 1 millisecond. Total non-PK secondary index storage sits strictly below our 30-megabyte budget, every DDL operation used `CONCURRENTLY` outside transaction blocks, and both deliverables — `V002__process_checks_index_and_keyset.sql` and `index_footprint_and_stats_audit.csv` — are saved in Downloads.
+>
+> My approach was to measure data skew, index sizes, and shared buffer reads before changing anything, prove with `EXPLAIN (ANALYZE, BUFFERS)` why an index alone does not cure `OFFSET 25000`, and only drop legacy indexes after confirming the new plans were active.
+>
+> The key judgment calls were: rewriting Query 1 to `(DESC, DESC)` keyset pagination rather than adding a budget-busting covering index for `OFFSET`; replacing full status and foreign-key indexes with targeted partial covering indexes matched to the 1.5 percent `CRITICAL` and 190-row open-P1 slices; running `VACUUM ANALYZE` to update visibility maps for zero-heap-fetch Index Only Scans; and removing the three redundant legacy indexes via `DROP INDEX CONCURRENTLY`.
+>
+> One limitation and next step: this design relies on `process_checks` remaining append-only (if hard deletes were added later, we would introduce a full foreign-key index or partition archival), and keyset pagination replaces arbitrary jump-to-page controls with next/previous cursors. In the next task of this chain, we will build on this optimized schema to add a `NOT NULL` SLA column and constraint under a strict 2-second `lock_timeout`.
+>
+> The core principle a less experienced engineer often misses: never judge a query fix by execution time alone — always inspect shared buffer hits, rows removed by filter, heap fetches, total index footprint, and lock modes (`CONCURRENTLY`), because an unmeasured index can look fast in dev while quietly degrading production writes or taking blocking locks. Thank you."
+
+**🖱️ ACTION (to finish):**
+1. Click **TaskRecorder** in the Dock to bring it forward.
+2. Click **Stop Recording**.
+3. **Wait** until TaskRecorder finishes (`Stopping → Archiving → Idle`) before closing anything.
 
 ---
 
