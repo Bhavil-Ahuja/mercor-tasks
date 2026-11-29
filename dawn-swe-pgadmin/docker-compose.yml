@@ -1,11 +1,11 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: dawn-process-monitor-db
+    container_name: process-monitor-db
     environment:
       POSTGRES_DB: process_monitor_db
-      POSTGRES_USER: dawn_admin
-      POSTGRES_PASSWORD: dawn_dev_password
+      POSTGRES_USER: app_admin
+      POSTGRES_PASSWORD: dev_password
     ports:
       - "5432:5432"
     volumes:

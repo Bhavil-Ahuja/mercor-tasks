@@ -114,20 +114,20 @@ Wait ~15–20 seconds for `001_brownfield_schema_and_seed.sql` to seed 600,000 +
 ```
 *(You should see `database system is ready to accept connections` after the init script completes.)*
 
-### 2.3 Register the Server in `pgAdmin 4` (Off-Camera Before Recording)
-In `pgAdmin 4`: right-click **Servers → Register → Server**:
+### 2.3 Register the Server in `pgAdmin 4` (Off-Camera Before Recording — Neutral Role Name!)
+In `pgAdmin 4`: right-click **Servers → Register → Server** *(use neutral names — never include project/client names in connection or role names!)*:
 - **General → Name:** `Local Process Monitor (PG17)`
-- **Connection → Host:** `localhost` · **Port:** `5432` · **Maintenance database:** `process_monitor_db` · **Username:** `dawn_admin` · **Password:** `dawn_dev_password` (tick **Save password**) → **Save**.
+- **Connection → Host:** `localhost` · **Port:** `5432` · **Maintenance database:** `process_monitor_db` · **Username:** `app_admin` · **Password:** `dev_password` (tick **Save password**) → **Save**.
 - After verifying it connects, **right-click the server → Disconnect from server** and collapse **Servers** so `pgAdmin` starts clean/empty before recording!
 
-### 2.4 Instant Reset Between Dry Run and Final Recording!
-After your dry run, reset the database back to the exact messy brownfield state in 15 seconds:
+### 2.4 Instant Reset Between Takes + Clean Isolated Folder
+Reset the database back to the exact messy brownfield state in 15 seconds:
 ```bash
 cd /path/to/mercor-tasks/dawn-swe-pgadmin
 /Applications/Docker.app/Contents/Resources/bin/docker compose down -v
 /Applications/Docker.app/Contents/Resources/bin/docker compose up -d
 ```
-And copy `inputs/slow_api_queries.sql` to `~/Downloads/slow_api_queries.sql` so you can open it cleanly on camera from `pgAdmin`.
+And keep ONLY `slow_api_queries.sql` inside a clean neutral folder **`~/Downloads/pg_sql/`** (with zero project/Mercor/Dawn files in that folder!) so the Open/Save file dialog stays 100% clean on camera.
 
 ---
 
@@ -197,9 +197,9 @@ for query-tuning practice (process_monitor_db). Generate two SQL files:
 - [ ] **Menu-bar clock:** **shows seconds** (`System Settings → Control Center → Clock Options → Display the time with seconds`).
 - [ ] **Cursor:** default macOS size & colour. **No full screen** — use ordinary window Fill (`Window → Fill`).
 - [ ] **Database reset fresh** (`docker compose down -v && docker compose up -d`) so all 3 legacy indexes exist and none of the new indexes exist yet.
-- [ ] `slow_api_queries.sql` saved in `~/Downloads/slow_api_queries.sql` (not open yet). No leftover `V002__*.sql` or `*.csv` in `~/Downloads`.
-- [ ] **`pgAdmin 4` open, logged in, server DISCONNECTED & collapsed, zero Query Tool tabs open**, sized to Fill, then **minimized** (yellow button).
-- [ ] **Goal doc (Chrome / Google Docs):** 1 window, 1 tab showing **only** your approved `Goal*` text in large font. It is the **only** visible window behind TaskRecorder.
+- [ ] **Clean neutral folder (NO project names visible in file dialogs!):** `slow_api_queries.sql` is the **ONLY** file inside **`~/Downloads/pg_sql/`** (no Mercor/Dawn PDFs or old `V002__*.sql`/`*.csv` files in that folder!).
+- [ ] **`pgAdmin 4` open with neutral user `app_admin`**, server DISCONNECTED & collapsed, zero Query Tool tabs open, sized to Fill, then **minimized** (yellow button).
+- [ ] **Goal doc (Chrome / Google Docs) with neutral title:** Title it **`PostgreSQL Query Optimization Goal`** *(NEVER put "Dawn" or "Mercor" in the document title!)*. 1 window, 1 tab showing **only** your approved `Goal*` text in large font. It is the **only** visible window behind TaskRecorder.
 - [ ] **TaskRecorder 2.5.0:** all 3 permissions green, mic tested, **Task Description** = exact approved `Goal*`, **Used Apps** = `pgAdmin` (matches Studio).
 - [ ] **Accessibility Inspector:** running, window closed with red button (dot remains under its Dock icon).
 - [ ] **Clean environment:** Insightful running (if Trial/Production), Slack quit, Docker Desktop window closed (engine stays running in background), Studio/Handbook/this guide closed, Focus → Do Not Disturb on.
@@ -207,14 +207,15 @@ for query-tuning practice (process_monitor_db). Generate two SQL files:
 
 ---
 
-## Part 6: AutoQC-Hardened Live-Recording Script (`17–19 Minutes`, Strictly `< 20:00`)
+## Part 6: Review #1-Hardened Live-Recording Script (`17–20 Minutes`)
 
 > [!IMPORTANT]
-> **Read these 4 rules before pressing Start Recording:**
-> 1. **Reset the DB first if you already ran any part of a previous take!** Run `docker compose down -v && docker compose up -d` (~15 s) so all 3 legacy indexes are back and none of the new ones exist.
-> 2. **Grey vertical bar (`>`) under `🎤 SAY ALOUD`** = **READ OUT LOUD.** Every single line includes **What + Where + Why** (including exact button locations, line numbers, and `Enter` keypresses) so a blind listener can follow 100%.
-> 3. **Numbered bullets under `🖱️ ACTION`** = **DO SILENTLY WITH MOUSE/KEYBOARD — DO NOT READ ALOUD.** Move smoothly to each control, pause ~1 second so tooltips appear, click deliberately, and hover on every result number so a viewer on mute sees the proof clearly.
-> 4. **Zero re-typing of Q1/Q3/Audit:** You type only **~1,005 characters total (~4.4 min ≈ 24% of an 18-min video, well below the 35% coding cap)** by pasting Q1 & Q3 from `slow_api_queries.sql` and re-running Lines 3–4 for the index audit!
+> **5 Review #1 Rules (every single one from Mohammad U's review!):**
+> 1. **CRITICAL — Step D3 (`LIMIT 25;` with ZERO `OFFSET`!):** When editing Query 1 from cursor lookup (`LIMIT 1 OFFSET 24999;`) into keyset pagination, **DELETE `OFFSET 24999` completely** so the last line is ONLY **`LIMIT 25;`**! Confirm Data Output shows **`< 1 ms`** and **`~28` shared buffers** before continuing.
+> 2. **Kill the `< 1s click` AutoQC flag (0 findings!):** Pause **~1.5 seconds after EVERY click** before typing, scrolling, or clicking again. **NEVER rapidly double-click Execute!** If running a query twice for warm cache, wait **2 full seconds** (say *"running once more for warm cache"*) between the two clicks.
+> 3. **Read the ACTUAL numbers on screen:** Always read the exact numbers displayed in Data Output (e.g., **`4,088 kB`** — *"four thousand eighty-eight kilobytes"*, exact `idx_scan` counts shown, exact `Execution Time` and `Buffers` shown).
+> 4. **Zero silent typing gaps on `INCLUDE` / `WHERE`:** Narrate what each clause does *as* you type it in Steps E1 & E2.
+> 5. **Clean neutral names everywhere:** Goal doc titled **`PostgreSQL Query Optimization Goal`**, Postgres role **`app_admin`**, and open/save strictly inside **`~/Downloads/pg_sql/`** (zero Mercor/Dawn files anywhere in that folder). Name the Execute button's toolbar location once in Step B3, then simply say *"click Execute"* and focus narration on the actual results.
 
 ### Exact Live Numbers Verified on Your Machine (Before → After)
 | Check | Exact Baseline (Verified) | Exact Final (Verified) |
@@ -303,20 +304,20 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
 > "In pgAdmin's top main toolbar above the Object Explorer, I will click the **Query Tool** button — the database cylinder icon with a play symbol — to open a SQL editor tab connected to `process_monitor_db`."
 
 **🖱️ ACTION:**
-1. Click the **Query Tool** icon in the top toolbar.
+1. Click the **Query Tool** icon in the top toolbar *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD:**
-> "In the Query Tool toolbar at the top-left of the center editor, I will click the **Open File** folder icon to load our slow-query capture `slow_api_queries.sql` from the Downloads folder."
+> "In the Query Tool toolbar at the top-left of the center editor, I will click the **Open File** folder icon to load our slow-query capture `slow_api_queries.sql` from our `pg_sql` folder inside Downloads."
 
 **🖱️ ACTION:**
-1. Click the **Open File** folder icon at the top-left of the Query Tool toolbar.
-2. In the file dialog, select **`Downloads → slow_api_queries.sql`** and click **Open**.
+1. Click the **Open File** folder icon at the top-left of the Query Tool toolbar *(pause ~1.5 s)*.
+2. In the file dialog, select **`Downloads → pg_sql → slow_api_queries.sql`** and click **Open** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (while slowly scrolling down the center editor):**
 > "Scrolling slowly down `slow_api_queries.sql` in the center editor, the header states our four constraints: under 15 milliseconds warm-cache execution, under 30 megabytes total non-PK index size, zero-downtime `CONCURRENTLY` rollouts, and an append-only `process_checks` table. Below are Queries 1, 2, and 3."
 
 **🖱️ ACTION:**
-1. Scroll smoothly down `slow_api_queries.sql`, pausing ~1 s at Query 1, Query 2, and Query 3.
+1. Scroll smoothly down `slow_api_queries.sql`, pausing ~1.5 s at Query 1, Query 2, and Query 3.
 
 ---
 
@@ -326,8 +327,8 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
 > "In pgAdmin's top main toolbar, I will click the **Query Tool** button again to open a second working tab so our original `slow_api_queries.sql` file stays unmodified. Clicking line 1 in the center SQL editor of Tab 2, I will type `SELECT status, COUNT(*) FROM process_checks GROUP BY 1;` to measure status skew."
 
 **🖱️ ACTION:**
-1. Click **Query Tool** icon in the top toolbar (Tab 2 opens).
-2. Click Line 1 and type:
+1. Click **Query Tool** icon in the top toolbar (Tab 2 opens; *pause ~1.5 s*).
+2. Click Line 1 *(pause ~1.5 s)* and type:
    ```sql
    SELECT status, COUNT(*) FROM process_checks GROUP BY 1;
    ```
@@ -336,33 +337,28 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
 > "In the Query Tool toolbar at the top-left of the center editor, I will click the right-pointing triangle **Execute script** button to run line 1."
 
 **🖱️ ACTION:**
-1. Click the **Execute script** (play triangle) button in the Query Tool toolbar.
+1. Click the **Execute script** (play triangle) button in the Query Tool toolbar *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (hovering over the 3 rows in Data Output):**
-> "In the **Data Output** panel at the bottom of the screen, `OK` has 564,000 rows or 94 percent, `WARNING` has 27,000 rows, and `CRITICAL` has only 9,000 rows or 1.5 percent — proving a full index on `status` is an anti-pattern."
+> "In **Data Output** at the bottom, `OK` has 564,000 rows or 94 percent, `WARNING` has 27,000 rows, and `CRITICAL` has only 9,000 rows or 1.5 percent — proving a full index on `status` is an anti-pattern."
 
 ---
 
 #### Step B4 — Run Baseline Non-PK Index Audit (Lines 3–4 — Typed ONCE, Reused 3×!)
 
 **🎤 SAY ALOUD:**
-> "Clicking at the end of line 1 in the center editor, I will press the **Enter** key twice to leave line 2 blank and move to line 3. On line 3 I will type `SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan`, then press **Enter** to move to line 4 and type `FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';` so we measure baseline secondary index storage."
+> "Clicking at the end of line 1, I will press **Enter** twice to move to line 3 and type `SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan`, then press **Enter** to line 4 and type `FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';` to measure baseline secondary index storage."
 
 **🖱️ ACTION:**
-1. Click at end of Line 1 → press **Enter** twice → type Line 3 → press **Enter** → type Line 4:
+1. Click end of Line 1 *(pause ~1.5 s)* → press **Enter** twice → type Line 3 → press **Enter** → type Line 4:
    ```sql
    SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan
    FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';
    ```
+2. Drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD:**
-> "In the center editor, I will drag-select lines 3 and 4 so only the index-audit query executes, and click the triangle **Execute script** button in the top-left Query Tool toolbar."
-
-**🖱️ ACTION:**
-1. Drag-select **Lines 3–4** → click **Execute script** button.
-
-**🎤 SAY ALOUD (hovering over the 3 rows in Data Output):**
-> "In **Data Output** at the bottom, our three legacy indexes already use **20.9 megabytes** total: `idx_pc_created_at_only` is 13 megabytes, `idx_pc_tenant_redundant` is 4,120 kilobytes, and `idx_pc_status_low_card` is 4,088 kilobytes — leaving under 10 megabytes of headroom under our 30-megabyte cap."
+**🎤 SAY ALOUD (hovering over the 3 rows — READ THE EXACT NUMBERS ON SCREEN!):**
+> "In **Data Output**, our three legacy indexes already use **20.9 megabytes** total: `idx_pc_created_at_only` is **13 megabytes**, `idx_pc_tenant_redundant` is **4,120 kilobytes**, and `idx_pc_status_low_card` is **4,088 kilobytes** — leaving under 10 megabytes under our 30-megabyte cap."
 
 ---
 
@@ -371,45 +367,41 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
 #### Step C1 — Profile Query 1 (`OFFSET 25000`) + Visual Explain Graph
 
 **🎤 SAY ALOUD:**
-> "In the editor tab bar at the top of the center pane, I will click the first tab, **`slow_api_queries.sql`**. In the center editor, I will drag-select **Query 1** from `EXPLAIN (ANALYZE, BUFFERS)` down through `LIMIT 25 OFFSET 25000;`, and click the triangle **Execute script** button in the top-left Query Tool toolbar twice to measure warm-cache execution."
+> "Switching to **`slow_api_queries.sql`** in the top tab bar, I will drag-select **Query 1** and click **Execute** to warm the cache, pause two seconds, and run it once more for warm-cache timing."
 
 **🖱️ ACTION:**
-1. Click **`slow_api_queries.sql`** tab.
-2. Drag-select **Query 1** (including `EXPLAIN (ANALYZE, BUFFERS)`).
-3. Click **Execute script** twice (~1 s pause between clicks).
+1. Click **`slow_api_queries.sql`** tab *(pause ~1.5 s)* → drag-select **Query 1** *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** again *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over the plan lines in Data Output):**
-> "In **Data Output** at the bottom, Query 1 takes around **30 milliseconds** — violating our 15-millisecond SLA — and reads **55,924 shared buffers** (~430 megabytes of page reads), filtering out **30,583 rows** and running an `Incremental Sort` just to discard 25,000 rows."
+**🎤 SAY ALOUD (read the exact Execution Time & Buffers shown on screen!):**
+> "In **Data Output**, Query 1 takes **[read exact ms, ~30 ms]** — violating our 15-millisecond SLA — and hits **[read exact buffers, ~55,924]** shared buffers (~430 megabytes of page reads), filtering out **30,583 rows** and running an `Incremental Sort` just to discard 25,000 rows."
 
 **🎤 SAY ALOUD:**
-> "To inspect the plan visually, I will drag-select only the `SELECT` statement of Query 1 without the `EXPLAIN` line, click the **Explain Analyze** icon just to the right of the Execute button in the Query Tool toolbar, and click the **Explain** tab next to **Data Output** at the bottom-left."
+> "To inspect the plan visually, I will drag-select only Query 1's `SELECT` body without the `EXPLAIN` line, click **Explain Analyze** next to Execute, and click the **Explain** tab at the bottom-left."
 
 **🖱️ ACTION:**
-1. Drag-select Query 1's `SELECT ... LIMIT 25 OFFSET 25000;` (skip the `EXPLAIN` line).
-2. Click the **Explain Analyze** button in the Query Tool toolbar.
-3. Click the **Explain** tab at the bottom-left and hover ~2 s over the **Index Scan Backward** and **Incremental Sort** nodes so tooltips appear.
+1. Drag-select Query 1's `SELECT ... LIMIT 25 OFFSET 25000;` *(pause ~1.5 s)* → click **Explain Analyze** *(pause ~1.5 s)* → click **Explain** tab *(pause ~1.5 s)* and hover over **Index Scan Backward** and **Incremental Sort**.
 
 ---
 
 #### Step C2 — Profile Query 2 & Query 3
 
 **🎤 SAY ALOUD:**
-> "At the bottom-left of the results pane, I will click the **Data Output** tab to return to text plans. In the center editor, I will drag-select **Query 2** including `EXPLAIN (ANALYZE, BUFFERS)` and click the **Execute script** button in the top-left Query Tool toolbar twice."
+> "Clicking **Data Output** at the bottom-left, I will drag-select **Query 2**, click **Execute**, pause two seconds, and click **Execute** again for warm cache."
 
 **🖱️ ACTION:**
-1. Click **Data Output** tab → drag-select **Query 2** → click **Execute script** twice.
+1. Click **Data Output** *(pause ~1.5 s)* → drag-select **Query 2** *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over Data Output):**
-> "In **Data Output**, Postgres **completely ignores `idx_pc_status_low_card`**, scans `idx_pc_created_at_only` backward, throws away **3,267 rows**, and burns **3,339 shared buffers** (~26 megabytes) for 50 rows — and dropping `idx_pc_created_at_only` later would leave Query 2 with no usable index."
+**🎤 SAY ALOUD (read exact on-screen numbers!):**
+> "In **Data Output**, Postgres **completely ignores `idx_pc_status_low_card`**, scans `idx_pc_created_at_only` backward, throws away **3,267 rows**, and burns **[read exact buffers, ~3,339]** shared buffers in **[read exact ms]** — and dropping `idx_pc_created_at_only` later would leave Query 2 unindexed."
 
 **🎤 SAY ALOUD:**
-> "Scrolling slightly down `slow_api_queries.sql`, I will drag-select **Query 3** including `EXPLAIN (ANALYZE, BUFFERS)` and click the **Execute script** button in the top-left Query Tool toolbar twice."
+> "Next, I will drag-select **Query 3**, click **Execute**, wait two seconds, and run it once more for warm cache."
 
 **🖱️ ACTION:**
-1. Drag-select **Query 3** → click **Execute script** twice.
+1. Drag-select **Query 3** *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over Data Output):**
-> "In **Data Output**, Query 3 runs a full **Sequential Scan** on all 120,000 rows of `check_incidents`, discarding **119,810 rows** and reading **1,112 buffers** (`1,872` total, ~4 milliseconds), while `DATE_TRUNC` wraps `pc.created_at` in a non-SARGable expression."
+**🎤 SAY ALOUD (read exact on-screen numbers!):**
+> "In **Data Output**, Query 3 runs a full **Sequential Scan** on all 120,000 rows of `check_incidents`, discarding **119,810 rows** and reading **1,112 buffers** (**[read exact total buffers, ~1,872]**, **[read exact ms]**), while `DATE_TRUNC` wraps `pc.created_at` in a non-SARGable filter."
 
 ---
 
@@ -418,61 +410,59 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
 #### Step D1 — Build Composite Index `idx_pc_tenant_created_id` (Tab 2, Lines 6–7)
 
 **🎤 SAY ALOUD:**
-> "In the top editor tab bar, I will click our second tab, the working **Query Tool** tab. Clicking at the end of line 4, I will press **Enter** twice to move to line 6. On line 6 I will type `CREATE INDEX CONCURRENTLY idx_pc_tenant_created_id`, press **Enter** to move to line 7, and type `ON process_checks (tenant_id, created_at DESC, id DESC);`. I am using `CONCURRENTLY` so we do not block live writes, and skipping a wide `INCLUDE` clause because that would blow past our 30-megabyte budget."
+> "Switching to **Tab 2**, I will click the end of line 4, press **Enter** twice to line 6, and type `CREATE INDEX CONCURRENTLY idx_pc_tenant_created_id`, press **Enter** to line 7, and type `ON process_checks (tenant_id, created_at DESC, id DESC);`. I am using `CONCURRENTLY` to avoid blocking live writes, and skipping a wide `INCLUDE` clause so we stay under 30 megabytes. I will drag-select only lines 6 and 7 so it runs outside a transaction block, and click **Execute**."
 
 **🖱️ ACTION:**
-1. Click **Tab 2** → click end of Line 4 → press **Enter** twice → type Line 6 → press **Enter** → type Line 7:
+1. Click **Tab 2** *(pause ~1.5 s)* → click end of Line 4 *(pause ~1.5 s)* → press **Enter** twice → type Line 6 → press **Enter** → type Line 7:
    ```sql
    CREATE INDEX CONCURRENTLY idx_pc_tenant_created_id
    ON process_checks (tenant_id, created_at DESC, id DESC);
    ```
-
-**🎤 SAY ALOUD:**
-> "Because `CREATE INDEX CONCURRENTLY` cannot run inside a transaction block, I will drag-select **only** lines 6 and 7 and click the **Execute script** triangle button in the top-left Query Tool toolbar."
-
-**🖱️ ACTION:**
-1. Drag-select **Lines 6–7** → click **Execute script**. *(Wait ~2–4 s for `CREATE INDEX` confirmation.)*
+2. Drag-select **Lines 6–7** *(pause ~1.5 s)* → click **Execute**. *(Wait ~2–4 s for `CREATE INDEX` confirmation.)*
 
 ---
 
 #### Step D2 — Prove Composite Index Alone Still Fails on `OFFSET 25000` & Copy Query 1
 
 **🎤 SAY ALOUD:**
-> "In the top editor tab bar, I will click **`slow_api_queries.sql`**, highlight **Query 1**, and click the **Execute script** button in the top-left toolbar twice to test whether the new index alone fixes `OFFSET 25000`."
+> "Switching back to **`slow_api_queries.sql`**, I will highlight **Query 1** and click **Execute** to check if the composite index alone fixes `OFFSET 25000`, pause two seconds, and run once more for warm cache."
 
 **🖱️ ACTION:**
-1. Click **`slow_api_queries.sql`** → drag-select **Query 1** → click **Execute script** twice.
+1. Click **`slow_api_queries.sql`** *(pause ~1.5 s)* → drag-select **Query 1** *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over Data Output):**
-> "In **Data Output**, the sort and 30,583 filtered rows are gone, **yet Postgres still walks 25,025 index entries and hits over 25,000 heap buffers** because `OFFSET 25000` forces it to discard 25,000 rows. That proves we must rewrite Query 1 to **keyset pagination**."
+**🎤 SAY ALOUD (read exact on-screen ms & buffers!):**
+> "In **Data Output**, the sort and 30,583 filtered rows are gone, **yet Postgres still walks 25,025 index entries and hits [read exact buffers, ~25,000+] shared buffers in [read exact ms]** because `OFFSET 25000` forces it to discard 25,000 rows. That proves we must rewrite Query 1 to **keyset pagination**."
 
 **🎤 SAY ALOUD:**
-> "With Query 1 still highlighted in `slow_api_queries.sql`, I will right-click inside the highlighted text and click **Copy** in the context menu so we can edit a copy in Tab 2 without modifying our input file."
+> "With Query 1 still highlighted, I will right-click inside the selection and click **Copy** so we can edit a copy in Tab 2."
 
 **🖱️ ACTION:**
-1. Right-click inside highlighted **Query 1** → click **Copy**.
+1. Right-click inside highlighted **Query 1** *(pause ~1.5 s)* → click **Copy** *(pause ~1.5 s)*.
 
 ---
 
-#### Step D3 — Paste Query 1 into Tab 2, Fetch Cursor, Then Edit In-Place to Keyset (Lines 9–16)
+#### Step D3 — Paste Query 1 into Tab 2, Fetch Cursor, Then REMOVE `OFFSET` Completely (Lines 9–16)
 
 **🎤 SAY ALOUD:**
-> "In the top editor tab bar, I will click **Tab 2**, click at the end of line 7, press **Enter** twice to move to line 9, right-click at line 9, and click **Paste** to insert Query 1. First, to grab the exact page-1000 cursor, I will delete `EXPLAIN (ANALYZE, BUFFERS)` on line 9 and change `LIMIT 25 OFFSET 25000;` on line 15 to `LIMIT 1 OFFSET 24999;`, then highlight that query and click **Execute script** in the top-left toolbar."
+> "Switching to **Tab 2**, I will click the end of line 7, press **Enter** twice to line 9, right-click at line 9, and click **Paste**. To read the page-1000 cursor, I will delete `EXPLAIN (ANALYZE, BUFFERS)` on line 9, change `LIMIT 25 OFFSET 25000;` to `LIMIT 1 OFFSET 24999;`, highlight lines 9 through 15, and click **Execute**."
 
 **🖱️ ACTION:**
-1. Click **Tab 2** → click end of Line 7 → press **Enter** twice → right-click Line 9 → **Paste**.
-2. Drag-select `EXPLAIN (ANALYZE, BUFFERS)` on Line 9 and press **Delete** (or keep it? deleting makes the cursor row show cleanly in Data Output!).
-3. On the `LIMIT` line, edit `LIMIT 25 OFFSET 25000;` → `LIMIT 1 OFFSET 24999;`.
-4. Drag-select that cursor `SELECT` (Lines 9–15) → click **Execute script**.
+1. Click **Tab 2** *(pause ~1.5 s)* → click end of Line 7 *(pause ~1.5 s)* → press **Enter** twice → right-click Line 9 → **Paste** *(pause ~1.5 s)*.
+2. Delete `EXPLAIN (ANALYZE, BUFFERS)` on Line 9; change `LIMIT 25 OFFSET 25000;` → `LIMIT 1 OFFSET 24999;`.
+3. Drag-select the cursor query *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over the single row in Data Output):**
+**🎤 SAY ALOUD (hovering over Data Output):**
 > "In **Data Output**, the page-1000 boundary cursor is `created_at = 2026-11-11 08:04:38+00` and `id = 439418`."
 
+> [!CAUTION]
+> **⚠️ BLOCKING FIX FROM REVIEW #1 — DO NOT SKIP THIS CHECK!**
+> When editing the last line below, **DELETE `OFFSET 24999` COMPLETELY!** The last line MUST read ONLY **`LIMIT 25;`** — NO `OFFSET`! Visually verify **`LIMIT 25;`** before clicking **Execute**, and confirm Data Output shows **`< 1 ms`** and **`~28` buffers**!
+
 **🎤 SAY ALOUD:**
-> "Now I will edit that same pasted query in-place into keyset pagination: on line 9 above `SELECT`, I will type `EXPLAIN (ANALYZE, BUFFERS)` and press **Enter**; after the `created_at >=` line I will press **Enter** and type `AND (created_at, id) < ('2026-11-11 08:04:38+00', 439418)`; and on the last line I will change `LIMIT 1 OFFSET 24999;` to `LIMIT 25;`. Because both `created_at` and `id` share the exact `DESC, DESC` index direction, Postgres performs a direct B-tree seek."
+> "Now I will convert that query into keyset pagination: at the top above `SELECT` I will type `EXPLAIN (ANALYZE, BUFFERS)` and press **Enter**; after the `created_at >=` line I will press **Enter** and type `AND (created_at, id) < ('2026-11-11 08:04:38+00', 439418)` — matching our index's `DESC, DESC` sort direction for a direct B-tree seek — and on the last line I will **delete `OFFSET 24999` completely** and change `LIMIT 1` to **`LIMIT 25;`** with zero `OFFSET`."
 
 **🖱️ ACTION:**
-1. Add `EXPLAIN (ANALYZE, BUFFERS)` above `SELECT`, add `AND (created_at, id) < ('2026-11-11 08:04:38+00', 439418)` after the `created_at >=` line, and change `LIMIT 1 OFFSET 24999;` to `LIMIT 25;`:
+1. Edit the pasted query so it matches **EXACTLY** (double-check last line = **`LIMIT 25;`** with NO `OFFSET`!):
    ```sql
    EXPLAIN (ANALYZE, BUFFERS)
    SELECT id, tenant_id, process_name, status, duration_ms, created_at
@@ -483,205 +473,189 @@ Line 41: DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
    ORDER BY created_at DESC, id DESC
    LIMIT 25;
    ```
-2. Drag-select the rewritten Query 1 (`Lines 9–16`) → click **Execute script** in the top-left toolbar **twice**.
+2. Drag-select rewritten **Query 1** (`Lines 9–16`) *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** again *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over Data Output):**
-> "In **Data Output**, Query 1 now uses `Index Scan using idx_pc_tenant_created_id`, executing in **around 0.2 milliseconds** with only **28 shared buffer hits** — down from 55,924 buffers and 30 milliseconds, a 2,000-times reduction in I/O."
+**🎤 SAY ALOUD (READ THE EXACT NUMBERS ON SCREEN — MUST BE `< 1 ms` & `~28` BUFFERS!):**
+> "In **Data Output**, Query 1 now runs `Index Scan using idx_pc_tenant_created_id` with **Execution Time [read exact ms, e.g., 0.24 milliseconds]** and only **[read exact buffers, e.g., 28] shared buffer hits** — down from 55,924 buffers and 30 milliseconds, well under our 15-millisecond SLA."
 
 ---
 
 ### SECTION E — Partial Covering Indexes, `VACUUM ANALYZE` & Copy-Paste SARGable Q3 (`09:30 – 13:15`)
 
-#### Step E1 — Create Partial Covering Index for Query 2 (Tab 2, Lines 18–20)
+#### Step E1 — Create Partial Covering Index for Query 2 (Tab 2, Lines 18–20 — NO SILENCE!)
 
-**🎤 SAY ALOUD:**
-> "For Query 2, a full composite index on `(status, created_at DESC, id DESC)` would add ~24 megabytes and blow our 30-megabyte cap while slowing down 94 percent `OK` inserts. Instead, clicking at the end of line 16, I will press **Enter** twice to move to line 18 and type our partial covering index for the 1.5 percent `CRITICAL` rows: on line 18 `CREATE INDEX CONCURRENTLY idx_pc_critical_partial`, press **Enter** to line 19 `ON process_checks (created_at DESC, id DESC)`, press **Enter** to line 20 `INCLUDE (tenant_id, process_name, duration_ms) WHERE status='CRITICAL';`."
+**🎤 SAY ALOUD (speak each line AS you type it so there is zero silence!):**
+> "For Query 2, a full `(status, created_at DESC, id DESC)` index would add ~24 megabytes and break our 30-megabyte cap while slowing 94 percent `OK` inserts. Clicking at the end of line 16, I will press **Enter** twice to line 18 and type `CREATE INDEX CONCURRENTLY idx_pc_critical_partial` for non-blocking creation, press **Enter** to line 19 and type `ON process_checks (created_at DESC, id DESC)` to match the alert feed sort order, then press **Enter** to line 20 and type `INCLUDE (tenant_id, process_name, duration_ms)` so every selected column is covered for an Index Only Scan, followed by `WHERE status='CRITICAL';` so Postgres only indexes the 1.5 percent critical rows. Now I will highlight lines 18 through 20 alone and click **Execute**."
 
 **🖱️ ACTION:**
-1. Click end of Line 16 → press **Enter** twice → type Lines 18–20 (pressing **Enter** after each line):
+1. Click end of Line 16 *(pause ~1.5 s)* → press **Enter** twice → type Lines 18–20 while narrating each clause:
    ```sql
    CREATE INDEX CONCURRENTLY idx_pc_critical_partial
    ON process_checks (created_at DESC, id DESC)
    INCLUDE (tenant_id, process_name, duration_ms) WHERE status='CRITICAL';
    ```
-
-**🎤 SAY ALOUD:**
-> "In the center editor, I will drag-select **only** lines 18 through 20 so this `CONCURRENTLY` index builds outside a transaction block, and click the **Execute script** button in the top-left toolbar."
-
-**🖱️ ACTION:**
-1. Drag-select **Lines 18–20** → click **Execute script**.
+2. Drag-select **Lines 18–20** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 ---
 
-#### Step E2 — Create Partial Covering Index for Query 3 (Tab 2, Lines 22–24)
+#### Step E2 — Create Partial Covering Index for Query 3 (Tab 2, Lines 22–24 — NO SILENCE!)
 
-**🎤 SAY ALOUD:**
-> "For Query 3, only 190 of 120,000 incidents are open P1 rows, and because `process_checks` is append-only with no parent deletes, we can skip a 3-megabyte full foreign-key index. Clicking at the end of line 20, I will press **Enter** twice to line 22 and type `CREATE INDEX CONCURRENTLY idx_ci_open_p1_partial`, press **Enter** to line 23 `ON check_incidents (check_id)`, press **Enter** to line 24 `INCLUDE (incident_id, assigned_team) WHERE resolved_at IS NULL AND severity='P1';`."
+**🎤 SAY ALOUD (speak each line AS you type it so there is zero silence!):**
+> "For Query 3, only 190 of 120,000 incidents are open P1 rows, and since `process_checks` is append-only with no parent deletes, we can skip a 3-megabyte full foreign-key index. Clicking at the end of line 20, I will press **Enter** twice to line 22 and type `CREATE INDEX CONCURRENTLY idx_ci_open_p1_partial`, press **Enter** to line 23 and type `ON check_incidents (check_id)` to support the join key, then press **Enter** to line 24 and type `INCLUDE (incident_id, assigned_team)` to cover the dashboard columns for an Index Only Scan, followed by `WHERE resolved_at IS NULL AND severity='P1';` to restrict the index to just the 190 open P1 rows. I will drag-select lines 22 through 24 alone and click **Execute**."
 
 **🖱️ ACTION:**
-1. Click end of Line 20 → press **Enter** twice → type Lines 22–24:
+1. Click end of Line 20 *(pause ~1.5 s)* → press **Enter** twice → type Lines 22–24 while narrating each clause:
    ```sql
    CREATE INDEX CONCURRENTLY idx_ci_open_p1_partial
    ON check_incidents (check_id)
    INCLUDE (incident_id, assigned_team) WHERE resolved_at IS NULL AND severity='P1';
    ```
-
-**🎤 SAY ALOUD:**
-> "I will drag-select **only** lines 22 through 24 and click the **Execute script** button in the top-left Query Tool toolbar."
-
-**🖱️ ACTION:**
-1. Drag-select **Lines 22–24** → click **Execute script**.
+2. Drag-select **Lines 22–24** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 ---
 
 #### Step E3 — Refresh Visibility Map with `VACUUM ANALYZE` (Tab 2, Lines 26–27)
 
 **🎤 SAY ALOUD:**
-> "An `INCLUDE` covering index only yields zero heap fetches when PostgreSQL's visibility map is up to date. Clicking at the end of line 24, I will press **Enter** twice to line 26, type `VACUUM ANALYZE process_checks;`, press **Enter** to line 27, and type `VACUUM ANALYZE check_incidents;`, then execute each line one at a time."
+> "An `INCLUDE` covering index only yields zero heap fetches when PostgreSQL's visibility map is current. Clicking at the end of line 24, I will press **Enter** twice to line 26, type `VACUUM ANALYZE process_checks;`, press **Enter** to line 27, type `VACUUM ANALYZE check_incidents;`, and execute each line one at a time."
 
 **🖱️ ACTION:**
-1. Click end of Line 24 → press **Enter** twice → type Line 26 → press **Enter** → type Line 27:
+1. Click end of Line 24 *(pause ~1.5 s)* → press **Enter** twice → type Line 26 → press **Enter** → type Line 27:
    ```sql
    VACUUM ANALYZE process_checks;
    VACUUM ANALYZE check_incidents;
    ```
-2. Drag-select **only Line 26** → click **Execute script** in top-left toolbar.
-3. Drag-select **only Line 27** → click **Execute script** in top-left toolbar.
+2. Drag-select **only Line 26** *(pause ~1.5 s)* → click **Execute** *(wait for completion)*.
+3. Drag-select **only Line 27** *(pause ~1.5 s)* → click **Execute** *(wait for completion)*.
 
 ---
 
 #### Step E4 — Verify Query 2 (`Index Only Scan`, `Heap Fetches: 0`) & Copy Query 3
 
 **🎤 SAY ALOUD:**
-> "In the top editor tab bar, I will click **`slow_api_queries.sql`**, drag-select **Query 2**, and click the **Execute script** button in the top-left toolbar twice."
+> "Switching to **`slow_api_queries.sql`**, I will drag-select **Query 2**, click **Execute**, pause two seconds, and run it once more for warm cache."
 
 **🖱️ ACTION:**
-1. Click **`slow_api_queries.sql`** → drag-select **Query 2** → click **Execute script** twice.
+1. Click **`slow_api_queries.sql`** *(pause ~1.5 s)* → drag-select **Query 2** *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over `Index Only Scan` and `Heap Fetches: 0` in Data Output):**
-> "In **Data Output**, Query 2 now uses **`Index Only Scan using idx_pc_critical_partial`** with **`Heap Fetches: 0`**, cutting shared buffers from **3,339 down to 3** in **0.04 milliseconds**."
+**🎤 SAY ALOUD (read exact on-screen numbers!):**
+> "In **Data Output**, Query 2 now runs **`Index Only Scan using idx_pc_critical_partial`** with **`Heap Fetches: 0`**, cutting shared buffers from 3,339 down to **[read exact buffers, e.g., 3]** in **[read exact ms, e.g., 0.04 milliseconds]**."
 
 **🎤 SAY ALOUD:**
-> "Now in `slow_api_queries.sql`, I will drag-select **Query 3**, right-click inside the selection, and click **Copy** so we can replace its non-SARGable `DATE_TRUNC` filter in Tab 2."
+> "Still in `slow_api_queries.sql`, I will drag-select **Query 3**, right-click inside the selection, and click **Copy** so we can rewrite its non-SARGable `DATE_TRUNC` filter in Tab 2."
 
 **🖱️ ACTION:**
-1. Drag-select **Query 3** → right-click inside selection → click **Copy**.
+1. Drag-select **Query 3** *(pause ~1.5 s)* → right-click inside selection *(pause ~1.5 s)* → click **Copy** *(pause ~1.5 s)*.
 
 ---
 
 #### Step E5 — Paste Query 3 in Tab 2 & Edit ONLY the `DATE_TRUNC` Line (Lines 29–37)
 
 **🎤 SAY ALOUD:**
-> "In the top editor tab bar, I will click **Tab 2**, click at the end of line 27, press **Enter** twice to move to line 29, right-click at line 29, and click **Paste**. On line 34, I will drag-select `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` and replace it with the SARGable UTC range `pc.created_at >= '2026-10-29+00'`, then highlight lines 29 through 37 and click **Execute script** twice."
+> "Switching to **Tab 2**, I will click the end of line 27, press **Enter** twice to line 29, right-click and click **Paste**. On the `DATE_TRUNC` line, I will replace `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` with the SARGable UTC range `pc.created_at >= '2026-10-29+00'`, highlight lines 29 through 37, and run **Execute** twice with a two-second pause."
 
 **🖱️ ACTION:**
-1. Click **Tab 2** → click end of Line 27 → press **Enter** twice → right-click Line 29 → **Paste**.
-2. On the `DATE_TRUNC` line, select `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` and type `pc.created_at >= '2026-10-29+00'`.
-3. Drag-select rewritten **Query 3** (`Lines 29–37`) → click **Execute script** in top-left toolbar **twice**.
+1. Click **Tab 2** *(pause ~1.5 s)* → click end of Line 27 *(pause ~1.5 s)* → press **Enter** twice → right-click Line 29 → **Paste** *(pause ~1.5 s)*.
+2. Replace `DATE_TRUNC('day', pc.created_at AT TIME ZONE 'UTC') >= TIMESTAMP '2026-10-29 00:00:00'` with `pc.created_at >= '2026-10-29+00'`.
+3. Drag-select rewritten **Query 3** (`Lines 29–37`) *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over `Index Only Scan using idx_ci_open_p1_partial` in Data Output):**
-> "In **Data Output**, the 120,000-row sequential scan is gone — replaced by **`Index Only Scan using idx_ci_open_p1_partial`** with **`Heap Fetches: 0`** touching only **4 buffers** on `check_incidents`, returning all 31 open P1 rows in around **1.5 milliseconds**."
+**🎤 SAY ALOUD (read exact on-screen numbers!):**
+> "In **Data Output**, the 120,000-row sequential scan is replaced by **`Index Only Scan using idx_ci_open_p1_partial`** with **`Heap Fetches: 0`** touching only **[read exact buffers, e.g., 4]** buffers on `check_incidents`, returning all 31 open P1 rows in **[read exact ms, ~1.5 milliseconds]**."
 
 ---
 
 ### SECTION F — Index Hygiene, Export Audit CSV & Save Migration SQL (`13:15 – 16:30`)
 
-#### Step F1 — Re-Run Index Audit (Lines 3–4, ZERO Typing!) to Prove Budget Breach Before Cleanup
+#### Step F1 — Re-Run Index Audit (Lines 3–4, ZERO Typing!)
 
 **🎤 SAY ALOUD:**
-> "Scrolling back to the top of Tab 2, I will drag-select our existing index-audit query on **lines 3 and 4** and click the **Execute script** button in the top-left toolbar to check our combined secondary index size before cleanup."
+> "Scrolling to the top of Tab 2, I will drag-select our index-audit query on **lines 3 and 4** and click **Execute** to inspect combined secondary index sizes and scan counts before cleanup."
 
 **🖱️ ACTION:**
-1. Scroll to top of Tab 2 → drag-select **Lines 3–4** → click **Execute script**.
+1. Scroll to top of Tab 2 → drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over the 6 rows in Data Output):**
-> "In **Data Output**, our two new partial indexes are tiny — `576 kilobytes` and `32 kilobytes` — while `idx_pc_tenant_created_id` is `23 megabytes`. Keeping the three superseded legacy indexes (`13 MB`, `4,120 kB`, and `4,088 kB`) pushes total non-PK storage to **~44.5 megabytes**, violating our 30-megabyte budget, and `idx_pc_status_low_card` and `idx_pc_tenant_redundant` show zero scans."
+**🎤 SAY ALOUD (READ THE ACTUAL `idx_scan` COUNTS SHOWN ON SCREEN!):**
+> "In **Data Output**, our two new partial indexes are tiny — `576 kilobytes` and `32 kilobytes` — while `idx_pc_tenant_created_id` is `23 megabytes`. Keeping the three superseded legacy indexes (`13 megabytes`, `4,120 kilobytes`, and `4,088 kilobytes`) pushes total non-PK storage to **~44.5 megabytes**, violating our 30-megabyte cap — and look at `idx_scan`: our new indexes are actively scanned while the legacy indexes are now completely superseded."
 
 ---
 
 #### Step F2 — Drop All 3 Legacy Indexes Individually (`DROP INDEX CONCURRENTLY`, Lines 39–41)
 
 **🎤 SAY ALOUD:**
-> "Scrolling to the bottom of Tab 2, I will click at the end of line 37, press **Enter** twice to move to line 39, and type our three `DROP INDEX CONCURRENTLY` statements on lines 39, 40, and 41 — pressing **Enter** after each line — so we reclaim 20.9 megabytes without taking a blocking `ACCESS EXCLUSIVE` lock."
+> "Scrolling to the bottom of Tab 2, I will click the end of line 37, press **Enter** twice to line 39, and type our three `DROP INDEX CONCURRENTLY` statements on lines 39, 40, and 41 — pressing **Enter** after each line — so we reclaim 20.9 megabytes without taking an `ACCESS EXCLUSIVE` lock. Then I will highlight and execute lines 39, 40, and 41 one at a time."
 
 **🖱️ ACTION:**
-1. Scroll to bottom of Tab 2 → click end of Line 37 → press **Enter** twice → type Lines 39–41:
+1. Scroll to bottom of Tab 2 → click end of Line 37 *(pause ~1.5 s)* → press **Enter** twice → type Lines 39–41:
    ```sql
    DROP INDEX CONCURRENTLY idx_pc_created_at_only;
    DROP INDEX CONCURRENTLY idx_pc_status_low_card;
    DROP INDEX CONCURRENTLY idx_pc_tenant_redundant;
    ```
-
-**🎤 SAY ALOUD:**
-> "I will now highlight and run each `DROP INDEX CONCURRENTLY` statement one at a time using the **Execute script** button in the top-left Query Tool toolbar: first line 39, then line 40, then line 41."
-
-**🖱️ ACTION:**
-1. Drag-select **only Line 39** → click **Execute script**.
-2. Drag-select **only Line 40** → click **Execute script**.
-3. Drag-select **only Line 41** → click **Execute script**.
+2. Drag-select **only Line 39** *(pause ~1.5 s)* → click **Execute** *(wait for completion)*.
+3. Drag-select **only Line 40** *(pause ~1.5 s)* → click **Execute** *(wait for completion)*.
+4. Drag-select **only Line 41** *(pause ~1.5 s)* → click **Execute** *(wait for completion)*.
 
 ---
 
 #### Step F3 — Re-Run Index Audit (Lines 3–4) & Export `index_footprint_and_stats_audit.csv` (`final output 2.csv`)
 
 **🎤 SAY ALOUD:**
-> "Scrolling back to the top of Tab 2, I will drag-select **lines 3 and 4** and click **Execute script** in the top-left toolbar to verify our final secondary index footprint."
+> "Scrolling back to the top of Tab 2, I will drag-select **lines 3 and 4** and click **Execute** to verify our final footprint."
 
 **🖱️ ACTION:**
-1. Scroll to top of Tab 2 → drag-select **Lines 3–4** → click **Execute script**.
+1. Scroll to top of Tab 2 → drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over the 3 rows in Data Output):**
-> "In **Data Output**, only our three targeted indexes remain: `idx_pc_tenant_created_id` at 23 megabytes, `idx_pc_critical_partial` at 576 kilobytes, and `idx_ci_open_p1_partial` at 32 kilobytes — **23.6 megabytes total**, strictly under our 30-megabyte budget, with active scans on all three. In the Data Output toolbar on the left, I will click the downward-arrow **Save results to file** button to export this audit as `index_footprint_and_stats_audit.csv` in Downloads."
+**🎤 SAY ALOUD (hovering over the 3 rows in Data Output — read exact `idx_scan` values on screen!):**
+> "In **Data Output**, only our three targeted indexes remain: `idx_pc_tenant_created_id` at 23 megabytes, `idx_pc_critical_partial` at 576 kilobytes, and `idx_ci_open_p1_partial` at 32 kilobytes — **23.6 megabytes total**, strictly under our 30-megabyte budget, with active scans on all three. In the Data Output toolbar on the left, I will click the downward-arrow **Save results to file** button to export this audit as `index_footprint_and_stats_audit.csv` inside `Downloads/pg_sql`."
 
 **🖱️ ACTION:**
-1. Click the **Save results to file (Download CSV)** downward-arrow icon in the Data Output toolbar.
-2. Save as **`index_footprint_and_stats_audit.csv`** in **`~/Downloads`**.
+1. Click the **Save results to file (Download CSV)** icon in the Data Output toolbar *(pause ~1.5 s)*.
+2. Save as **`index_footprint_and_stats_audit.csv`** inside **`~/Downloads/pg_sql/`** *(pause ~1.5 s)*.
 
 ---
 
 #### Step F4 — Copy Lines 6–41 into Tab 3, Save `V002__process_checks_index_and_keyset.sql` & Refresh Tree
 
 **🎤 SAY ALOUD:**
-> "Now in Tab 2, I will drag-select **lines 6 through 41** — all three `CREATE INDEX CONCURRENTLY` statements, our rewritten keyset Query 1, `VACUUM ANALYZE`, rewritten SARGable Query 3, and all three `DROP INDEX CONCURRENTLY` statements — right-click inside the selection, and click **Copy**."
+> "In Tab 2, I will drag-select **lines 6 through 41** — our three `CREATE INDEX CONCURRENTLY` statements, rewritten keyset Query 1 with `LIMIT 25` and zero `OFFSET`, `VACUUM ANALYZE`, rewritten SARGable Query 3, and three `DROP INDEX CONCURRENTLY` statements — right-click and click **Copy**."
 
 **🖱️ ACTION:**
-1. Drag-select **Lines 6–41** in Tab 2 → right-click → **Copy**.
+1. Drag-select **Lines 6–41** in Tab 2 *(pause ~1.5 s)* → right-click → **Copy** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD:**
-> "In pgAdmin's top main toolbar, I will click the **Query Tool** icon to open a clean third tab, right-click at line 1 and click **Paste**, then click the floppy-disk **Save File** button in the top-left Query Tool toolbar to save our production migration as `V002__process_checks_index_and_keyset.sql` in Downloads."
+> "In the top toolbar, I will click **Query Tool** to open a clean third tab, right-click at line 1 and click **Paste**, verify Query 1 ends with `LIMIT 25;` and no `OFFSET`, then click the floppy-disk **Save File** button to save `V002__process_checks_index_and_keyset.sql` inside `Downloads/pg_sql`."
 
 **🖱️ ACTION:**
-1. Click **Query Tool** icon in top toolbar (Tab 3 opens) → right-click Line 1 → **Paste**.
-2. Click the **Save File** (floppy disk) icon in the top-left Query Tool toolbar → save as **`V002__process_checks_index_and_keyset.sql`** in **`~/Downloads`**.
+1. Click **Query Tool** icon *(pause ~1.5 s)* → right-click Line 1 → **Paste** *(pause ~1.5 s)*.
+2. Glance at Query 1's last line to confirm **`LIMIT 25;`** (NO `OFFSET`!).
+3. Click **Save File** (floppy disk) icon *(pause ~1.5 s)* → save as **`V002__process_checks_index_and_keyset.sql`** inside **`~/Downloads/pg_sql/`** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD:**
-> "Finally, in the left **Object Explorer**, I will right-click **Indexes** under `process_checks` and click **Refresh**, and right-click **Indexes** under `check_incidents` and click **Refresh**, visually confirming only the primary keys and our three optimized indexes remain."
+> "Finally, in the left **Object Explorer**, I will right-click **Indexes** under `process_checks` and click **Refresh**, and do the same under `check_incidents`, visually confirming only our three optimized indexes remain."
 
 **🖱️ ACTION:**
-1. Right-click **`process_checks → Indexes → Refresh`**.
-2. Right-click **`check_incidents → Indexes → Refresh`**.
+1. Right-click **`process_checks → Indexes → Refresh`** *(pause ~1.5 s)*.
+2. Right-click **`check_incidents → Indexes → Refresh`** *(pause ~1.5 s)*.
 
 ---
 
 ### SECTION G — Concise Verbal Epilogue (`16:30 – 18:15`, ≤ 4:00, ZERO typing!)
 
 > [!IMPORTANT]
-> Glance at the menu-bar clock before starting — aim to finish between **`16:30` and `19:30`** (always past `15:00`, never past `20:00`!).
+> Glance at the menu-bar clock — make sure you finish past `15:30`! Read the **actual** Execution Time & buffer numbers you saw on screen for Query 1, Query 2, and Query 3!
 
 **🖱️ ACTION:**
-1. Click **Tab 2** in the top tab bar so the final 3-row (`23.6 MB`) audit output in **Data Output** is visible while speaking, hovering calmly over the 3 rows and left Object Explorer indexes.
+1. Click **Tab 2** so the final 3-row (`23.6 MB`) audit output in **Data Output** is visible while speaking, hovering calmly over the 3 rows and left Object Explorer indexes.
 
 **🎤 SAY ALOUD:**
-> "All acceptance criteria are verified on live PostgreSQL plans: Query 1 dropped from ~30 milliseconds and 55,924 shared buffers to 0.24 milliseconds and 28 buffers via keyset pagination; Query 2 dropped from 3,339 buffers to 3 buffers with an Index Only Scan and zero heap fetches; Query 3 replaced its 120,000-row sequential scan with a 32-kilobyte open-P1 partial Index Only Scan in ~1.5 milliseconds; total non-PK secondary index storage dropped from ~44.5 megabytes down to 23.6 megabytes — strictly under our 30-megabyte cap; and both `V002__process_checks_index_and_keyset.sql` and `index_footprint_and_stats_audit.csv` are saved in Downloads.
+> "All acceptance criteria are verified on live PostgreSQL plans: Query 1 dropped from ~30 milliseconds and 55,924 shared buffers down to **[read actual ms, < 1 ms]** and **[read actual buffers, ~28]** buffers via keyset pagination with zero `OFFSET`; Query 2 dropped from 3,339 buffers to **[read actual buffers, ~3]** with an Index Only Scan and zero heap fetches; Query 3 replaced its 120,000-row sequential scan with a 32-kilobyte open-P1 partial Index Only Scan in **[read actual ms, ~1.5 ms]**; total non-PK secondary index storage dropped from ~44.5 megabytes down to 23.6 megabytes — strictly under our 30-megabyte cap; and both `V002__process_checks_index_and_keyset.sql` and `index_footprint_and_stats_audit.csv` are saved in `Downloads/pg_sql`.
 >
 > My approach was to audit skew and index footprint first, prove `OFFSET 25000` still scans 25,000+ rows even with a composite index before rewriting to matching `(DESC, DESC)` keyset pagination, replace full status and FK indexes with partial covering indexes plus `VACUUM ANALYZE` for zero-heap-fetch Index Only Scans, and drop all three redundant legacy indexes via `DROP INDEX CONCURRENTLY`.
 >
 > The main limitation is that omitting a full foreign-key index relies on `process_checks` staying append-only, and keyset cursors replace arbitrary jump-to-page UI. Next in this chain, we will add a `NOT NULL` SLA column under a strict 2-second `lock_timeout`. The mistake less experienced engineers make is checking execution time alone while ignoring shared buffer reads, heap fetches, total index footprint, and blocking DDL locks. Thank you."
 
 **🖱️ ACTION (to finish):**
-1. Click the **TaskRecorder** icon in the macOS Dock to bring it forward.
-2. Click **Stop Recording**.
-3. Wait until TaskRecorder reaches **Idle** (`Stopping → Archiving → Idle`) before closing anything.
+1. Click **TaskRecorder** in the macOS Dock *(pause ~1.5 s)* → click **Stop Recording** → wait until **Idle**.
 
 ---
 
