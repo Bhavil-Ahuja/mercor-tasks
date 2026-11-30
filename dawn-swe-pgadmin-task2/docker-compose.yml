@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: process-monitor-db
+    environment:
+      POSTGRES_DB: process_monitor_db
+      POSTGRES_USER: app_admin
+      POSTGRES_PASSWORD: dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - ../dawn-swe-pgadmin/inputs/001_brownfield_schema_and_seed.sql:/docker-entrypoint-initdb.d/001_brownfield_schema_and_seed.sql:ro
+      - ./init/002_apply_task1_state.sql:/docker-entrypoint-initdb.d/002_apply_task1_state.sql:ro
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "work_mem=8MB"
+      - "-c"
+      - "random_page_cost=1.1"

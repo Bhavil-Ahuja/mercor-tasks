@@ -1,0 +1,4 @@
+"indexrelname","sz","idx_scan"
+"idx_pc_tenant_created_id","23 MB",4
+"idx_pc_critical_partial","576 kB",2
+"idx_ci_open_p1_partial","32 kB",2
