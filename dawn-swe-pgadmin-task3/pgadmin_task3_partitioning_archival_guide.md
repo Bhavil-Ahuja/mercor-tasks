@@ -135,69 +135,57 @@ Verify the generated file matches `~/Downloads/pg_sql_t3/V004__draft_partition_a
 
 ---
 
-## Part 4: Zero-Mistake Live-Recording Script (`19–22 Minutes`)
+## Part 4: Self-Sufficient Real-Time Recording Script (`19–22 Minutes`)
 
 > [!IMPORTANT]
-> **6 Built-In Safeguards (Zero Repeat of Task 1 & Task 2 Feedback):**
-> 1. **Two-Tab Isolation (Zero Missed Lines in `final output 1.sql`!):** **Tab 0** holds `V004__draft_partition_archival_broken.sql` read-only; **Tab 1** holds ONLY diagnostics, `EXPLAIN`, and the final audit CSV query; **Tab 2** holds ONLY the clean 6-phase `V004` migration SQL! At the end, simply click **Save File** in Tab 2 — **zero drag-selecting, impossible to drop Phase 1 or Phase 2!**
-> 2. **Zero Brain-Split (`🎤 SAY ALOUD (BEFORE typing)` → `⌨️ TYPE (6–9 s)` → `🎤 PAUSE & SAY ALOUD`):** Never speak one thing while typing another; every typing burst stays under 9 seconds.
-> 3. **Zero Vague Pronouns (`this`, `here`, `that`) & Explicit Screen Regions:** Every action names the UI element and screen region (`in the left Object Explorer`, `in the top-left Query Tool toolbar`, `in the center SQL editor`, `in the bottom Data Output pane`).
-> 4. **Clean `___` Blanks (Zero Bracketed Hints Inside Spoken Quotes):** Always read the exact live value displayed on screen.
-> 5. **Click Pacing:** Pause **`~1.5 seconds`** after EVERY click, and wait **`2 full seconds`** between warm-cache Execute runs!
-> 6. **Run Each `DETACH CONCURRENTLY` Individually:** Highlight ONE `DETACH PARTITION ... CONCURRENTLY` line at a time so pgAdmin does not wrap multiple lines into an implicit transaction block!
+> **How to Read Part 4 in Real Time (Zero Skipped Clicks, Zero Brain-Split):**
+> - **Read ONLY top-to-bottom:** Every single click, toolbar button, tab switch, `Enter` press, line number, drag-select, `Execute`, 2-second pause, `Save File`, `Download CSV`, and `Refresh` is **spoken right inside the `🎤 SAY ALOUD & DO` blocks** — there are ZERO hidden action lists you can accidentally skip!
+> - **Rhythm:** Read a `🎤 SAY ALOUD & DO` block while doing the exact click/navigation you are saying → quietly type the short 3–6 line `⌨️ TYPE` SQL block right below it (`6–9 s`) → read the next `🎤 SAY ALOUD & DO` block to highlight, execute, and confirm the output!
+> - **Two-Tab Isolation:** Tab 0 = read-only broken draft; Tab 1 = diagnostics, `EXPLAIN`, and final audit CSV; Tab 2 = **ONLY** the 6-phase `V004` migration SQL (click **Save File** at the end — zero drag-selecting!).
+> - **Pacing Rule:** Always pause **`~1.5 seconds`** after each click!
 
 ---
 
 ### SECTION A — Opening Goal Summary & Empty Workspace Setup (`00:00 – 01:45`, max 2:00)
 
-#### Step A1 — Start Recording & Summarize Goal in Your Own Words
+#### Step A1 — Start Recording, Summarize Goal & Open Empty `pgAdmin 4`
 
-**🖱️ ACTION:**
-1. Click **Start Recording** in TaskRecorder *(pause ~1.5 s)* → click TaskRecorder's **yellow Minimize button (`-`)**.
+*(First: click **Start Recording** in TaskRecorder, pause 1.5 s, click TaskRecorder's yellow Minimize `-` button so only your Chrome Goal Doc is visible.)*
 
-**🎤 SAY ALOUD (with Goal Doc visible — summarize naturally in your own words, DO NOT read verbatim!):**
+**🎤 SAY ALOUD & DO (summarize naturally while Chrome Goal Doc is visible — then minimize Chrome and open `pgAdmin 4` as you say it!):**
 > "Shown in the Chrome window in the center of the screen is the goal for the third stage of our `process_monitor_db` engineering series. Following our read-path index tuning and zero-downtime `sla_tier` migration, `process_checks` holds 600,000 rows spanning June through November 2026 with roughly 24.65 megabytes of non-primary-key indexes.
 >
-> Today our 90-day retention policy requires archiving June through August 2026 while keeping September through November hot, cutting active non-primary-key index size strictly under 15 megabytes with zero dead tuples, zero data loss, and zero blocking locks. First, I will audit the broken draft migration `V004__draft_partition_archival_broken.sql` and baseline monthly row counts and `check_incidents` foreign-key dependencies. Then I will build a declarative monthly range-partitioned table `process_checks_part` with a composite primary key, pre-provision December 2026 instead of creating a `DEFAULT` partition, demonstrate a zero-scan `ATTACH PARTITION` on June 2026, verify single-partition pruning via `EXPLAIN (ANALYZE, BUFFERS)`, archive June through August using `DETACH PARTITION CONCURRENTLY`, and export both `V004__monthly_range_partitioning_and_archival.sql` and `partition_pruning_and_archival_audit.csv`. Now I will minimize Chrome and open `pgAdmin 4` from the Dock."
+> Today our 90-day retention policy requires archiving June through August 2026 while keeping September through November hot, cutting active non-primary-key index size strictly under 15 megabytes with zero dead tuples, zero data loss, and zero blocking locks. First, I will audit the broken draft migration `V004__draft_partition_archival_broken.sql` and baseline monthly row counts and `check_incidents` foreign-key dependencies. Then I will build a declarative monthly range-partitioned table `process_checks_part` with a composite primary key, pre-provision December 2026 instead of creating a `DEFAULT` partition, demonstrate a zero-scan `ATTACH PARTITION` on June 2026, verify single-partition pruning via `EXPLAIN (ANALYZE, BUFFERS)`, archive June through August using `DETACH PARTITION CONCURRENTLY`, and export both `V004__monthly_range_partitioning_and_archival.sql` and `partition_pruning_and_archival_audit.csv`.
+>
+> Now I will click the yellow minimize button at the top-left of the Chrome window, pause a second, and click `pgAdmin 4` in the Dock to open our empty workspace."
 
-**🖱️ ACTION (pause ~1.5 s after EVERY click!):**
-1. Click Chrome's **yellow Minimize button (`-`)** *(pause ~1.5 s)*.
-2. Click **`pgAdmin 4`** in the Dock *(pause ~1.5 s — confirm empty window, zero old Query Tool tabs!)*.
-3. Expand **`Servers`** *(pause ~1.5 s)* → **`Local Process Monitor (PG17)`** *(pause ~1.5 s)* → **`Databases`** *(pause ~1.5 s)* → **`process_monitor_db`** *(pause ~1.5 s)* → **`Schemas`** *(pause ~1.5 s)* → **`public`** *(pause ~1.5 s)* → **`Tables`** *(pause ~1.5 s)*.
+#### Step A2 — Expand Object Explorer Tree Slowly (`~1.5 s` Pause Between Each Arrow!)
 
-**🎤 SAY ALOUD (while expanding slowly):**
-> "Opening `pgAdmin 4` from a completely empty window with zero open tabs. In the left Object Explorer, I am expanding `Servers`, `Local Process Monitor (PG17)`, `Databases`, `process_monitor_db`, `Schemas`, `public`, and `Tables`. Under `Tables`, we see only `check_incidents`, `process_checks`, and `tenants`, confirming the clean post-Task-2 starting state before creating any partitioned tables."
+**🎤 SAY ALOUD & DO (perform each expand click in the left Object Explorer right as you name it!):**
+> "Opening `pgAdmin 4` from a completely empty window with zero open tabs. In the left Object Explorer, I will click the arrow next to `Servers` and pause a second. Next, I will expand `Local Process Monitor (PG17)`, then `Databases`, then `process_monitor_db`, then `Schemas`, then `public`, and finally `Tables`. Under `Tables` in the left Object Explorer, we see only `check_incidents`, `process_checks`, and `tenants`, confirming the clean post-Task-2 starting state before creating any partitioned tables."
 
 ---
 
 ### SECTION B — Audit Broken Draft PR (`input 3.sql`) & Baseline Metrics (`01:45 – 05:30`)
 
-#### Step B1 — Open Tab 0 (`V004__draft_partition_archival_broken.sql`) & Diagnose All 5 Bugs
+#### Step B1 — Open Tab 0, Load `V004__draft_partition_archival_broken.sql` & Diagnose All 5 Bugs
 
-**🖱️ ACTION (pause ~1.5 s after each click):**
-1. Click `process_monitor_db` in the left Object Explorer *(pause ~1.5 s)*.
-2. Click the **Query Tool** icon in the top-left Object Explorer toolbar *(pause ~1.5 s)* — **Tab 0** opens.
-3. Click the **Open File** folder icon in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-4. Navigate to `Downloads` → `pg_sql_t3`, select `V004__draft_partition_archival_broken.sql`, and click **Open** *(pause ~1.5 s)*.
-
-**🎤 SAY ALOUD (inspecting `V004__draft_partition_archival_broken.sql` in the center SQL editor):**
-> "In the top-left Query Tool toolbar, I clicked Open File and loaded `V004__draft_partition_archival_broken.sql` from `pg_sql_t3` into the center SQL editor to audit the proposed draft before executing any changes. Scanning top to bottom, I spot five production-breaking problems:
+**🎤 SAY ALOUD & DO (click every element right as you speak it!):**
+> "In the left Object Explorer, I will click `process_monitor_db`, pause a second, and then click the Query Tool icon in the top-left Object Explorer toolbar to open our first query tab. Now in the top-left Query Tool toolbar, I will click the Open File folder icon, navigate into `Downloads` and then `pg_sql_t3`, select `V004__draft_partition_archival_broken.sql`, and click Open to load the proposed draft PR into the center SQL editor.
+>
+> Scrolling slowly through `V004__draft_partition_archival_broken.sql` in the center SQL editor, I spot five production-breaking problems:
 > First, Attempt 1 runs a direct `DELETE FROM process_checks` for rows before September 2026. Because `check_incidents` holds a foreign key referencing `process_checks`, a direct delete will fail on dependent incident rows, destroy compliance history, and generate over 300,000 dead tuples of bloat.
 > Second, Attempt 2 declares a single-column `PRIMARY KEY` on `id` while partitioning by range on `created_at`. PostgreSQL requires every primary key or unique constraint on a partitioned table to include the partition key, so the parent table needs a composite primary key on `(id, created_at)`.
 > Third, Attempt 3 creates a `DEFAULT` partition `process_checks_default`. In PostgreSQL 17, a `DEFAULT` partition forces extra `Merge Append` scan overhead on range queries AND completely blocks `DETACH PARTITION CONCURRENTLY`. Instead of a `DEFAULT` partition, we should pre-provision next month's partition, `process_checks_2026_12`.
 > Fourth, Attempt 4 runs a bare `ATTACH PARTITION` on `process_checks_2026_06` without a pre-built primary key or a pre-validated `CHECK` constraint, forcing a slow full-table scan and index build under parent lock.
 > Fifth, Attempt 5 runs bare `DETACH PARTITION` without `CONCURRENTLY`, acquiring a blocking `ACCESS EXCLUSIVE` lock on the entire parent table."
 
-#### Step B2 — Open Tab 1 (`Diagnostics & Audit`) & Baseline Monthly Distribution + FK Dependents
+#### Step B2 — Open Tab 1 (`Diagnostics & Audit`) & Run Baseline Check 1 (Lines 1–4)
 
-**🖱️ ACTION (pause ~1.5 s after each click):**
-1. Click `process_monitor_db` in the left Object Explorer *(pause ~1.5 s)*.
-2. Click the **Query Tool** icon in the top-left Object Explorer toolbar *(pause ~1.5 s)* — **Tab 1 (`Diagnostics & Audit`)** opens cleanly!
+**🎤 SAY ALOUD & DO (open Tab 1, click Line 1, explain WHY before typing!):**
+> "Leaving `V004__draft_partition_archival_broken.sql` intact in the first tab as a read-only reference, I will click `process_monitor_db` in the left Object Explorer, pause a second, and click the Query Tool icon in the top-left Object Explorer toolbar to open a fresh diagnostics tab, Tab 1. Clicking line 1 in the center SQL editor of Tab 1, I will query the UTC monthly row distribution of `process_checks` across lines 1 through 4 so we know exact row counts across our archival and hot windows."
 
-**🎤 SAY ALOUD (BEFORE typing Baseline Check 1):**
-> "Leaving `V004__draft_partition_archival_broken.sql` intact in the first tab as a read-only reference, I opened a fresh Query Tool tab for diagnostics and verification. In the center SQL editor of Tab 1, I will first query the UTC monthly row distribution of `process_checks` so we know exact row counts across our archival and hot windows."
-
-**⌨️ TYPE (quietly, ~7 s — in Tab 1 center SQL editor):**
+**⌨️ TYPE in Tab 1 (Lines 1–4 — ~7 s):**
 ```sql
 SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month_utc,
        count(*) AS row_count
@@ -205,15 +193,15 @@ FROM process_checks
 GROUP BY 1 ORDER BY 1;
 ```
 
-**🖱️ ACTION:** Click the **Execute** play icon in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (execute and read exact values from Data Output!):**
+> "Now I will click the triangle Execute button in the top-left Query Tool toolbar and pause a second. In the bottom Data Output pane, `process_checks` spans six months from `2026-06` through `2026-11`, with `___` rows in June, `___` in July, `___` in August, `___` in September, `___` in October, and `___` in November—600,000 rows total."
 
-**🎤 PAUSE & SAY ALOUD (reading exact rows from bottom Data Output pane):**
-> "In the bottom Data Output pane, `process_checks` spans six months from `2026-06` through `2026-11`, with `___` rows in June, `___` in July, `___` in August, `___` in September, `___` in October, and `___` in November—600,000 rows total."
+#### Step B3 — Baseline Check 2: Archival Rows & `check_incidents` FK Dependents (Lines 6–11)
 
-**🎤 SAY ALOUD (BEFORE typing Baseline Check 2):**
-> "Next, on a new line in the center SQL editor of Tab 1, I will measure how many rows fall older than September 1, 2026, and how many `check_incidents` rows reference `process_checks` inside the archival window—proving why a naive `DELETE` fails immediately."
+**🎤 SAY ALOUD & DO (click end of line 4, hit Enter twice to line 6, explain WHY before typing!):**
+> "Clicking the end of line 4 in the center SQL editor of Tab 1, I will hit Enter twice to move down to line 6. On lines 6 through 11, I will count how many `process_checks` rows fall older than September 1, 2026, alongside a subquery counting how many `check_incidents` rows reference `process_checks` inside the archival window—proving why Attempt 1's direct `DELETE` fails immediately."
 
-**⌨️ TYPE (quietly, ~8 s — below Check 1 in Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 6–11 — ~8 s):**
 ```sql
 SELECT count(*) AS archived_rows,
   (SELECT count(*) FROM check_incidents ci
@@ -223,28 +211,22 @@ FROM process_checks
 WHERE created_at < '2026-09-01 00:00:00+00';
 ```
 
-**🖱️ ACTION:** Highlight ONLY Baseline Check 2 in Tab 1 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-
-**🎤 PAUSE & SAY ALOUD (reading exact values from bottom Data Output pane):**
-> "In the bottom Data Output pane, `archived_rows` is `___` (over half the table) and `fk_incidents` is `___`, confirming why Attempt 1's direct `DELETE` would fail immediately on `check_incidents_check_id_fkey` and otherwise leave over 306,000 dead tuples."
+**🎤 SAY ALOUD & DO (highlight lines 6–11, click Execute, read exact values!):**
+> "Now in the center SQL editor of Tab 1, I will drag-select only lines 6 through 11, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Data Output pane, `archived_rows` is `___` (over half the table) and `fk_incidents` is `___`, confirming why Attempt 1's direct `DELETE` would fail immediately on `check_incidents_check_id_fkey` and otherwise leave over 306,000 dead tuples."
 
 ---
 
 ### SECTION C — Open Dedicated Tab 2 (`V004 Migration`) & Execute Phases 1–3 (`05:30 – 11:30`)
 
 > [!CAUTION]
-> **Tab 2 is EXCLUSIVELY for `V004__monthly_range_partitioning_and_archival.sql`!** Put **ZERO** `EXPLAIN` or diagnostic queries in Tab 2 so clicking **Save File** at the end exports all 6 phases cleanly with zero drag-selecting!
+> **Tab 2 holds ONLY the 6-phase `V004` migration SQL!** Zero diagnostic queries go into Tab 2, so clicking **Save File** at the end saves all 6 phases cleanly!
 
-**🖱️ ACTION (pause ~1.5 s after each click):**
-1. Click `process_monitor_db` in the left Object Explorer *(pause ~1.5 s)*.
-2. Click the **Query Tool** icon in the top-left Object Explorer toolbar *(pause ~1.5 s)* — **Tab 2 (`V004 Migration`)** opens cleanly!
+#### Step C1 — Open Tab 2 & Type Phase 1: Partitioned Parent Table (Lines 1–13)
 
-#### Step C1 — Phase 1: Partitioned Parent Table (Composite PK, No `DEFAULT`)
+**🎤 SAY ALOUD & DO (open Tab 2, click line 1, explain Chunk 1A before typing!):**
+> "Now I will click `process_monitor_db` in the left Object Explorer, pause a second, and click the Query Tool icon in the top-left Object Explorer toolbar to open a dedicated migration tab, Tab 2, strictly for `V004__monthly_range_partitioning_and_archival.sql`. Keeping Tab 2 separate from our diagnostic queries guarantees saving Tab 2 later exports every migration phase cleanly. Clicking line 1 in the center SQL editor of Tab 2, I will start Phase 1 on lines 1 through 6 by adding a phase header and defining the first four columns of `process_checks_part` matching `process_checks`."
 
-**🎤 SAY ALOUD (BEFORE typing Chunk 1A):**
-> "I opened a dedicated third tab in `pgAdmin 4` strictly for our production migration `V004__monthly_range_partitioning_and_archival.sql`, keeping all diagnostic queries separate in Tab 1 so saving Tab 2 later exports the complete migration cleanly. In the center SQL editor of Tab 2, I will start Phase 1 by defining the first four columns of `process_checks_part` matching `process_checks`."
-
-**⌨️ TYPE (quietly, ~8 s — Chunk 1A):**
+**⌨️ TYPE in Tab 2 (Lines 1–6 — Chunk 1A, ~8 s):**
 ```sql
 -- Phase 1: Range-partitioned parent (composite PK, no DEFAULT)
 CREATE TABLE process_checks_part (
@@ -254,10 +236,10 @@ CREATE TABLE process_checks_part (
   status VARCHAR(16) NOT NULL,
 ```
 
-**🎤 PAUSE & SAY ALOUD (BEFORE typing Chunk 1B):**
-> "Now in the center SQL editor of Tab 2, I will finish the remaining columns (`duration_ms`, `payload_meta`, `created_at`, `sla_tier`), add the composite primary key on `(id, created_at)`, preserve the `sla_tier` check constraint from Task 2, and declare `PARTITION BY RANGE (created_at)`."
+**🎤 SAY ALOUD & DO (hit Enter to line 7, explain Chunk 1B before typing!):**
+> "Hitting Enter to move to line 7 in the center SQL editor of Tab 2, I will finish the remaining columns (`duration_ms`, `payload_meta`, `created_at`, `sla_tier`), add the composite primary key on `(id, created_at)`, preserve the `sla_tier` check constraint from Task 2, and declare `PARTITION BY RANGE (created_at)` through line 13."
 
-**⌨️ TYPE (quietly, ~8 s — Chunk 1B):**
+**⌨️ TYPE in Tab 2 (Lines 7–13 — Chunk 1B, ~8 s):**
 ```sql
   duration_ms INT NOT NULL,
   payload_meta JSONB NOT NULL,
@@ -268,17 +250,15 @@ CREATE TABLE process_checks_part (
 ) PARTITION BY RANGE (created_at);
 ```
 
-**🖱️ ACTION:** Highlight Phase 1 in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 1–13, Execute, confirm bottom Messages pane!):**
+> "Now in the center SQL editor of Tab 2, I will drag-select lines 1 through 13, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, `CREATE TABLE` succeeded in `___` milliseconds—`process_checks_part` is now ready with its composite primary key including `created_at`."
 
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, `CREATE TABLE` succeeded in `___` milliseconds. `process_checks_part` is now ready with its composite primary key including `created_at`."
+#### Step C2 — Phase 2: Timezone-Safe UTC Monthly Partitions `2026_07`..`2026_12` (Lines 15–25)
 
-#### Step C2 — Phase 2: Timezone-Safe UTC Monthly Partitions (`2026_07`..`2026_12`)
+**🎤 SAY ALOUD & DO (click end of line 13, hit Enter twice to line 15, explain Chunk 2A!):**
+> "Clicking the end of line 13 in the center SQL editor of Tab 2, I will hit Enter twice to move down to line 15 for Phase 2. Instead of creating a `DEFAULT` partition which blocks `DETACH PARTITION CONCURRENTLY` and adds `Merge Append` overhead, I will open a timezone-safe `DO` block across lines 15 through 19 to iterate month by month from July through December 2026, pre-provisioning `process_checks_2026_12` while leaving June 2026 standalone for zero-scan `ATTACH PARTITION`."
 
-**🎤 SAY ALOUD (BEFORE typing Chunk 2A):**
-> "For Phase 2, instead of creating a `DEFAULT` partition which blocks `DETACH PARTITION CONCURRENTLY` and adds `Merge Append` overhead, I will write a timezone-safe `DO` block in the center SQL editor of Tab 2 to generate monthly partitions from July through December 2026, pre-provisioning `process_checks_2026_12` for incoming writes while leaving June 2026 standalone to demonstrate zero-scan `ATTACH PARTITION`."
-
-**⌨️ TYPE (quietly, ~8 s — Chunk 2A):**
+**⌨️ TYPE in Tab 2 (Lines 15–19 — Chunk 2A, ~8 s):**
 ```sql
 -- Phase 2: Generate Jul..Dec 2026 partitions in UTC (pre-provision Dec, no DEFAULT)
 DO $$
@@ -287,10 +267,10 @@ BEGIN
   FOR m IN SELECT generate_series('2026-07-01'::date,'2026-12-01'::date,'1 month')::date LOOP
 ```
 
-**🎤 PAUSE & SAY ALOUD (BEFORE typing Chunk 2B):**
-> "Inside the loop in the center SQL editor of Tab 2, I will use `format` with `AT TIME ZONE 'UTC'` so every partition boundary aligns cleanly to UTC midnight regardless of client session timezone."
+**🎤 SAY ALOUD & DO (hit Enter to line 20, explain Chunk 2B!):**
+> "Hitting Enter to move to line 20 in the center SQL editor of Tab 2, I will write the `EXECUTE format` statement using `AT TIME ZONE 'UTC'` so every partition boundary aligns cleanly to UTC midnight regardless of client session timezone, then close the loop and `DO` block through line 25."
 
-**⌨️ TYPE (quietly, ~8 s — Chunk 2B):**
+**⌨️ TYPE in Tab 2 (Lines 20–25 — Chunk 2B, ~8 s):**
 ```sql
     EXECUTE format(
       'CREATE TABLE process_checks_%s PARTITION OF process_checks_part FOR VALUES FROM (%L) TO (%L)',
@@ -300,17 +280,15 @@ BEGIN
 END $$;
 ```
 
-**🖱️ ACTION:** Highlight ONLY the Phase 2 `DO $$ ... END $$;` block in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 15–25, Execute, confirm bottom Messages pane!):**
+> "In the center SQL editor of Tab 2, I will drag-select only lines 15 through 25, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, the `DO` block succeeded in `___` milliseconds, creating six monthly partitions from `process_checks_2026_07` through the pre-provisioned `process_checks_2026_12`."
 
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, the `DO` block completed cleanly in `___` milliseconds, creating six monthly partitions from `process_checks_2026_07` through the pre-provisioned `process_checks_2026_12`."
+#### Step C3 — Phase 3: Load July–November 2026 Rows (Lines 27–30)
 
-#### Step C3 — Phase 3: Load July–November 2026 Rows
+**🎤 SAY ALOUD & DO (click end of line 25, hit Enter twice to line 27, explain Phase 3!):**
+> "Clicking the end of line 25 in the center SQL editor of Tab 2, I will hit Enter twice to move down to line 27 for Phase 3. On lines 27 through 30, I will insert all July through November 2026 rows from `process_checks` into `process_checks_part`, letting PostgreSQL route each row automatically to its monthly child partition."
 
-**🎤 SAY ALOUD (BEFORE typing Phase 3):**
-> "For Phase 3, in the center SQL editor of Tab 2, I will load all July through November 2026 rows from `process_checks` into `process_checks_part`, letting PostgreSQL route each row automatically to its monthly child partition."
-
-**⌨️ TYPE (quietly, ~6 s — Phase 3):**
+**⌨️ TYPE in Tab 2 (Lines 27–30 — Phase 3, ~6 s):**
 ```sql
 -- Phase 3: Load Jul..Nov 2026 rows into partitioned parent
 INSERT INTO process_checks_part
@@ -318,19 +296,19 @@ SELECT * FROM process_checks
 WHERE created_at >= '2026-07-01 00:00:00+00';
 ```
 
-**🖱️ ACTION:** Highlight ONLY Phase 3 in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, `INSERT 0 ___` completed in `___` seconds, routing all 500,022 July through November rows across the five active monthly partitions."
+**🎤 SAY ALOUD & DO (highlight lines 27–30, Execute, confirm bottom Messages pane!):**
+> "In the center SQL editor of Tab 2, I will drag-select only lines 27 through 30, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, `INSERT 0 ___` completed in `___` seconds, routing all 500,022 July through November rows across the five active monthly partitions."
 
 ---
 
-### SECTION D — Phase 4: Zero-Scan `ATTACH PARTITION` on June 2026 (`11:30 – 14:30`)
+### SECTION D — Phase 4: Zero-Scan `ATTACH PARTITION` on June 2026 (Lines 32–45, `11:30 – 14:30`)
 
-**🎤 SAY ALOUD (BEFORE typing Chunk 4A):**
-> "For Phase 4, I will demonstrate production zero-scan `ATTACH PARTITION` for June 2026. First, in the center SQL editor of Tab 2, I will create the standalone staging table `process_checks_2026_06` using `LIKE process_checks_part INCLUDING DEFAULTS INCLUDING CONSTRAINTS` and load all June 2026 rows into it."
+#### Step D1 — Stage Standalone June Table & Load June Rows (Lines 32–37)
 
-**⌨️ TYPE (quietly, ~8 s — Chunk 4A):**
+**🎤 SAY ALOUD & DO (click end of line 30, hit Enter twice to line 32, explain Chunk 4A!):**
+> "Clicking the end of line 30 in the center SQL editor of Tab 2, I will hit Enter twice to move down to line 32 for Phase 4, demonstrating zero-scan `ATTACH PARTITION` for June 2026. On lines 32 through 37, I will create the standalone table `process_checks_2026_06` using `LIKE process_checks_part INCLUDING DEFAULTS INCLUDING CONSTRAINTS` and load all June 2026 rows into it."
+
+**⌨️ TYPE in Tab 2 (Lines 32–37 — Chunk 4A, ~8 s):**
 ```sql
 -- Phase 4: Zero-scan ATTACH PARTITION for Jun 2026
 CREATE TABLE process_checks_2026_06
@@ -340,15 +318,15 @@ SELECT * FROM process_checks
 WHERE created_at >= '2026-06-01 00:00:00+00' AND created_at < '2026-07-01 00:00:00+00';
 ```
 
-**🖱️ ACTION:** Highlight ONLY Chunk 4A in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 32–37, Execute, confirm bottom Messages pane!):**
+> "In the center SQL editor of Tab 2, I will drag-select lines 32 through 37, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, `CREATE TABLE` and `INSERT 0 ___` succeeded, staging all 99,978 June 2026 rows in the standalone table."
 
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, `CREATE TABLE` and `INSERT 0 ___` succeeded, staging all 99,978 June 2026 rows in the standalone table."
+#### Step D2 — Pre-Build PK & Pre-Validate Range `CHECK` Constraint (Lines 38–41)
 
-**🎤 SAY ALOUD (BEFORE typing Chunk 4B):**
-> "Next, before attaching `process_checks_2026_06` to the parent, I will pre-build its composite primary key `pk_pc_2026_06`, add the matching date-range `CHECK` constraint `chk_pc_2026_06_rng` as `NOT VALID`, and validate the constraint online so PostgreSQL knows every row fits the June partition bounds without scanning the table under parent lock."
+**🎤 SAY ALOUD & DO (click end of line 37, hit Enter to line 38, explain Chunk 4B!):**
+> "Clicking the end of line 37 in the center SQL editor of Tab 2, I will hit Enter to move to line 38. Before attaching `process_checks_2026_06` to the parent, on lines 38 through 41 I will pre-build its composite primary key `pk_pc_2026_06`, add the matching June date-range `CHECK` constraint `chk_pc_2026_06_rng` as `NOT VALID`, and validate the constraint online so PostgreSQL skips scanning 99,978 rows under parent lock."
 
-**⌨️ TYPE (quietly, ~9 s — Chunk 4B):**
+**⌨️ TYPE in Tab 2 (Lines 38–41 — Chunk 4B, ~9 s):**
 ```sql
 ALTER TABLE process_checks_2026_06 ADD CONSTRAINT pk_pc_2026_06 PRIMARY KEY (id, created_at);
 ALTER TABLE process_checks_2026_06 ADD CONSTRAINT chk_pc_2026_06_rng
@@ -356,12 +334,15 @@ ALTER TABLE process_checks_2026_06 ADD CONSTRAINT chk_pc_2026_06_rng
 ALTER TABLE process_checks_2026_06 VALIDATE CONSTRAINT chk_pc_2026_06_rng;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Chunk 4B in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 38–41, Execute, confirm bottom Messages pane!):**
+> "In the center SQL editor of Tab 2, I will drag-select lines 38 through 41, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, the primary key and validated range constraint completed cleanly."
 
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, the primary key and validated range constraint finished cleanly. Now in the center SQL editor of Tab 2, I will set `lock_timeout = '2s'`, attach `process_checks_2026_06` to `process_checks_part` with zero table scan, and drop the now-redundant `chk_pc_2026_06_rng` constraint."
+#### Step D3 — Execute Zero-Scan `ATTACH PARTITION` & Drop Redundant `CHECK` (Lines 42–45)
 
-**⌨️ TYPE (quietly, ~8 s — Chunk 4C):**
+**🎤 SAY ALOUD & DO (click end of line 41, hit Enter to line 42, explain Chunk 4C!):**
+> "Clicking the end of line 41 in the center SQL editor of Tab 2, I will hit Enter to move to line 42. On lines 42 through 45, I will set `lock_timeout = '2s'`, attach `process_checks_2026_06` to `process_checks_part` with zero table scan, and drop the now-redundant `chk_pc_2026_06_rng` constraint."
+
+**⌨️ TYPE in Tab 2 (Lines 42–45 — Chunk 4C, ~8 s):**
 ```sql
 SET lock_timeout = '2s';
 ALTER TABLE process_checks_part ATTACH PARTITION process_checks_2026_06
@@ -369,40 +350,45 @@ ALTER TABLE process_checks_part ATTACH PARTITION process_checks_2026_06
 ALTER TABLE process_checks_2026_06 DROP CONSTRAINT chk_pc_2026_06_rng;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Chunk 4C in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, `ATTACH PARTITION` and dropping the redundant check constraint completed in `___` milliseconds—proving PostgreSQL reused the pre-built primary key and validated `CHECK` constraint to skip a full 100,000-row scan under lock."
+**🎤 SAY ALOUD & DO (highlight lines 42–45, Execute, confirm bottom Messages pane!):**
+> "In the center SQL editor of Tab 2, I will drag-select lines 42 through 45, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, `ATTACH PARTITION` and dropping the redundant check constraint completed in `___` milliseconds—proving PostgreSQL reused the pre-built primary key and validated `CHECK` constraint to skip a full 100,000-row scan under lock."
 
 ---
 
-### SECTION E — Phase 5: Partitioned Indexes + Live Partition Pruning Proof (`14:30 – 17:45`)
+### SECTION E — Phase 5: Partitioned Indexes & Live Partition Pruning Proof (`14:30 – 17:45`)
 
-**🎤 SAY ALOUD (BEFORE typing Phase 5):**
-> "For Phase 5, in the center SQL editor of Tab 2, I will recreate the exact three non-primary-key indexes from Tasks 1 and 2 directly on `process_checks_part`—PostgreSQL automatically propagates partitioned indexes to every child partition—and then run `VACUUM ANALYZE process_checks_part` to populate planner statistics and visibility maps for `Index Only Scan`."
+#### Step E1 — Recreate Task 1 & Task 2 Non-PK Indexes + `VACUUM ANALYZE` in Tab 2 (Lines 47–53)
 
-**⌨️ TYPE (quietly, ~9 s — Phase 5):**
+**🎤 SAY ALOUD & DO (click end of line 45, hit Enter twice to line 47, explain Chunk 5A!):**
+> "Clicking the end of line 45 in the center SQL editor of Tab 2, I will hit Enter twice to move down to line 47 for Phase 5. On lines 47 through 50, I will recreate Task 1's composite tenant index and `CRITICAL` partial covering index directly on `process_checks_part`—PostgreSQL automatically propagates partitioned indexes to every child partition."
+
+**⌨️ TYPE in Tab 2 (Lines 47–50 — Chunk 5A, ~8 s):**
 ```sql
 -- Phase 5: Recreate Task 1 & Task 2 non-PK indexes + VACUUM ANALYZE
 CREATE INDEX idx_pcp_tenant_created_id ON process_checks_part (tenant_id, created_at DESC, id DESC);
 CREATE INDEX idx_pcp_critical_partial ON process_checks_part (created_at DESC, id DESC)
   INCLUDE (tenant_id, process_name, duration_ms) WHERE status = 'CRITICAL';
+```
+
+**🎤 SAY ALOUD & DO (hit Enter to line 51, explain Chunk 5B!):**
+> "Hitting Enter to move to line 51 in the center SQL editor of Tab 2, I will add Task 2's partial `BREACHED` SLA covering index on lines 51 and 52, followed by `VACUUM ANALYZE process_checks_part` on line 53 to populate planner statistics and visibility maps for `Index Only Scan`."
+
+**⌨️ TYPE in Tab 2 (Lines 51–53 — Chunk 5B, ~7 s):**
+```sql
 CREATE INDEX idx_pcp_sla_breached_partial ON process_checks_part (created_at DESC, id DESC)
   INCLUDE (tenant_id, process_name, duration_ms) WHERE sla_tier = 'BREACHED';
 VACUUM ANALYZE process_checks_part;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Phase 5 in Tab 2 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 47–53, Execute, confirm Messages, then switch to Tab 1!):**
+> "In the center SQL editor of Tab 2, I will drag-select lines 47 through 53, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Messages pane, all three partitioned indexes and `VACUUM ANALYZE` completed in `___` seconds. Now I will click the Tab 1 header in the top query tab bar and pause a second to prove single-partition pruning via `EXPLAIN (ANALYZE, BUFFERS)`."
 
-**🎤 PAUSE & SAY ALOUD (reading bottom Messages pane):**
-> "In the bottom Messages pane, all three partitioned indexes and `VACUUM ANALYZE` completed in `___` seconds. Now I will click the Tab 1 header in the top query tab bar to prove single-partition pruning via `EXPLAIN (ANALYZE, BUFFERS)` and measure our pre-archival index footprint."
+#### Step E2 — Verification 1: Single-Partition Pruning on Task 1 Tenant Feed Query in Tab 1 (Lines 13–18)
 
-**🖱️ ACTION:** Click the **Tab 1** header in the top query tab bar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (click end of line 11 in Tab 1, hit Enter twice to line 13, explain WHY!):**
+> "Clicking the end of line 11 in the center SQL editor of Tab 1, I will hit Enter twice to move down to line 13. On lines 13 through 18, I will write `EXPLAIN (ANALYZE, BUFFERS)` for Task 1's tenant activity feed query scoped to November 2026 to verify PostgreSQL prunes six of the seven monthly partitions at planning time with zero `Merge Append`."
 
-**🎤 SAY ALOUD (BEFORE typing Verification 1 in Tab 1):**
-> "In the center SQL editor of Tab 1, I will run `EXPLAIN (ANALYZE, BUFFERS)` on the Task 1 tenant activity feed query scoped to November 2026 twice with a two-second pause to verify PostgreSQL prunes six of the seven monthly partitions at planning time with no `Merge Append`."
-
-**⌨️ TYPE (quietly, ~8 s — at the bottom of Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 13–18 — ~8 s):**
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, tenant_id, process_name, status, duration_ms, created_at
@@ -412,15 +398,15 @@ WHERE tenant_id = 42 AND created_at >= '2026-11-01 00:00:00+00'
 ORDER BY created_at DESC, id DESC LIMIT 50;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Verification 1 in Tab 1 *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 13–18, Execute twice with 2 s wait, read Data Output!):**
+> "In the center SQL editor of Tab 1, I will drag-select lines 13 through 18, pause a second, click the Execute button in the top-left Query Tool toolbar, wait two full seconds for warm cache, and click Execute a second time. In the bottom Data Output pane, the plan performs a direct `Index Scan` solely on `process_checks_2026_11`—zero `Merge Append`, six of seven partitions pruned, buffers `___`, execution time `___` milliseconds."
 
-**🎤 PAUSE & SAY ALOUD (reading exact values from bottom Data Output pane):**
-> "In the bottom Data Output pane, the plan performs a direct `Index Scan` solely on `process_checks_2026_11`—zero `Merge Append`, six of seven partitions pruned, buffers `___`, execution time `___` milliseconds."
+#### Step E3 — Verification 2: Pruning + `Index Only Scan` on Task 2 `BREACHED` SLA Query in Tab 1 (Lines 20–25)
 
-**🎤 SAY ALOUD (BEFORE typing Verification 2 in Tab 1):**
-> "Next, in the center SQL editor of Tab 1, I will verify the Task 2 `BREACHED` SLA dashboard query scoped to November 2026 twice with a two-second pause to confirm both partition pruning and a zero-heap-fetch `Index Only Scan`."
+**🎤 SAY ALOUD & DO (click end of line 18 in Tab 1, hit Enter twice to line 20, explain WHY!):**
+> "Clicking the end of line 18 in the center SQL editor of Tab 1, I will hit Enter twice to move down to line 20. On lines 20 through 25, I will write `EXPLAIN (ANALYZE, BUFFERS)` for Task 2's `BREACHED` SLA dashboard query scoped to November 2026 to confirm both partition pruning and a zero-heap-fetch `Index Only Scan`."
 
-**⌨️ TYPE (quietly, ~8 s — below Verification 1 in Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 20–25 — ~8 s):**
 ```sql
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT created_at, id, tenant_id, process_name, duration_ms
@@ -430,15 +416,15 @@ WHERE sla_tier = 'BREACHED' AND created_at >= '2026-11-01 00:00:00+00'
 ORDER BY created_at DESC, id DESC LIMIT 50;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Verification 2 in Tab 1 *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (highlight lines 20–25, Execute twice with 2 s wait, read Data Output!):**
+> "In the center SQL editor of Tab 1, I will drag-select lines 20 through 25, pause a second, click Execute in the top-left Query Tool toolbar, wait two full seconds for warm cache, and click Execute a second time. In the bottom Data Output pane, the query uses an `Index Only Scan` strictly on `process_checks_2026_11` with `Heap Fetches: ___`, buffers `___`, and execution time `___` milliseconds—confirming full partition pruning with zero `DEFAULT` partition overhead."
 
-**🎤 PAUSE & SAY ALOUD (reading exact values from bottom Data Output pane):**
-> "In the bottom Data Output pane, the query uses an `Index Only Scan` strictly on `process_checks_2026_11` with `Heap Fetches: ___`, buffers `___`, and execution time `___` milliseconds—confirming full partition pruning with zero `DEFAULT` partition overhead."
+#### Step E4 — Verification 3: Pre-Archival Index Footprint Snapshot in Tab 1 (Lines 27–31)
 
-**🎤 SAY ALOUD (BEFORE typing Verification 3 — Pre-Archival Snapshot in Tab 1):**
-> "Before archiving the three partitions older than 90 days, I will record the current active partition count and active non-primary-key index size in megabytes in the center SQL editor of Tab 1."
+**🎤 SAY ALOUD & DO (click end of line 25 in Tab 1, hit Enter twice to line 27, explain WHY!):**
+> "Clicking the end of line 25 in the center SQL editor of Tab 1, I will hit Enter twice to move down to line 27. Before archiving the three cold partitions older than 90 days, on lines 27 through 31 I will query `pg_inherits`, `pg_class`, and `pg_index` to record our pre-archival active partition count and active non-primary-key index size in megabytes—expecting 7 partitions and roughly 25 megabytes, above our 15-megabyte hot-window budget."
 
-**⌨️ TYPE (quietly, ~8 s — below Verification 2 in Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 27–31 — ~8 s):**
 ```sql
 SELECT count(*) AS active_parts,
   round(sum(pg_indexes_size(c.oid) - pg_relation_size(i.indexrelid)) / 1048576.0, 2) AS non_pk_mb
@@ -447,59 +433,42 @@ JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary
 WHERE inh.inhparent = 'process_checks_part'::regclass;
 ```
 
-**🖱️ ACTION:** Highlight ONLY Verification 3 in Tab 1 *(pause ~1.5 s)* and click **Execute** *(pause ~1.5 s)*.
-
-**🎤 PAUSE & SAY ALOUD (reading exact values from bottom Data Output pane):**
-> "In the bottom Data Output pane, before archival we have `___` active partitions and `___` megabytes of active non-primary-key indexes—matching our ~24.65 megabyte post-Task-2 baseline and currently above our 15-megabyte hot-window budget."
+**🎤 SAY ALOUD & DO (highlight lines 27–31, Execute, read Data Output, then switch to Tab 2!):**
+> "In the center SQL editor of Tab 1, I will drag-select lines 27 through 31, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Data Output pane, before archival we have `___` active partitions and `___` megabytes of active non-primary-key indexes—matching our ~24.65 megabyte post-Task-2 baseline and currently above our 15-megabyte hot-window budget. Now I will click the Tab 2 header in the top query tab bar and pause a second to add Phase 6."
 
 ---
 
 ### SECTION F — Phase 6: Non-Blocking `DETACH PARTITION CONCURRENTLY`, Exports & Tree Confirmation (`17:45 – 20:30`)
 
-#### Step F1 — Run Each `DETACH PARTITION ... CONCURRENTLY` Individually in Tab 2
+#### Step F1 — Type Phase 6 in Tab 2 & Run Each `DETACH CONCURRENTLY` Line Individually (Lines 55–58)
 
-**🖱️ ACTION:** Click the **Tab 2** header in the top query tab bar *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (click end of line 53 in Tab 2, hit Enter twice to line 55, explain WHY!):**
+> "Clicking the end of line 53 in the center SQL editor of Tab 2, I will hit Enter twice to move down to line 55 for Phase 6. On lines 55 through 58, I will write three `ALTER TABLE process_checks_part DETACH PARTITION ... CONCURRENTLY` statements to archive June, July, and August 2026 online. Because we omitted the `DEFAULT` partition, PostgreSQL allows non-blocking concurrent detaches, and I will highlight and run each line individually so `pgAdmin 4` does not wrap multiple lines into an implicit transaction block."
 
-**🎤 SAY ALOUD (BEFORE typing Phase 6 in Tab 2):**
-> "Back in Tab 2, I will write Phase 6 to archive June, July, and August 2026 using `ALTER TABLE process_checks_part DETACH PARTITION ... CONCURRENTLY`. Because we omitted the `DEFAULT` partition and will execute each statement individually outside a transaction block, PostgreSQL detaches each cold month cleanly without taking a blocking `ACCESS EXCLUSIVE` lock."
-
-**⌨️ TYPE (quietly, ~7 s — at the bottom of Tab 2):**
+**⌨️ TYPE in Tab 2 (Lines 55–58 — Phase 6, ~7 s):**
 ```sql
--- Phase 6: Online non-blocking 90-day retention archival (outside tx block)
+-- Phase 6: Online non-blocking 90-day retention archival (run each line individually)
 ALTER TABLE process_checks_part DETACH PARTITION process_checks_2026_06 CONCURRENTLY;
 ALTER TABLE process_checks_part DETACH PARTITION process_checks_2026_07 CONCURRENTLY;
 ALTER TABLE process_checks_part DETACH PARTITION process_checks_2026_08 CONCURRENTLY;
 ```
 
-> [!CAUTION]
-> **Highlight and run ONE `DETACH PARTITION ... CONCURRENTLY` line at a time!** Running all 3 lines together makes pgAdmin wrap them in an implicit transaction block, which PostgreSQL rejects for `CONCURRENTLY`.
+**🎤 SAY ALOUD & DO (run line 56, then line 57, then line 58 ONE BY ONE as you speak!):**
+> "First, in the center SQL editor of Tab 2, I will drag-select only line 56 for `process_checks_2026_06`, pause a second, and click Execute in the top-left Query Tool toolbar. In the bottom Messages pane, `ALTER TABLE` succeeded in `___` milliseconds.
+> Second, in the center SQL editor of Tab 2, I will drag-select only line 57 for `process_checks_2026_07`, pause a second, and click Execute in the top-left Query Tool toolbar. In the bottom Messages pane, `ALTER TABLE` succeeded in `___` milliseconds.
+> Third, in the center SQL editor of Tab 2, I will drag-select only line 58 for `process_checks_2026_08`, pause a second, and click Execute in the top-left Query Tool toolbar. In the bottom Messages pane, `ALTER TABLE` succeeded in `___` milliseconds—all three cold months are now detached online with zero blocking locks."
 
-**🖱️ ACTION (run one line at a time, pausing ~1.5 s after EVERY click!):**
-1. Highlight ONLY the `2026_06` line in Tab 2 *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
-2. Highlight ONLY the `2026_07` line in Tab 2 *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
-3. Highlight ONLY the `2026_08` line in Tab 2 *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
+#### Step F2 — Visually Verify Lines 1–58 & Save Complete `final output 1.sql` Directly from Tab 2
 
-**🎤 PAUSE & SAY ALOUD (confirming bottom Messages pane):**
-> "In the bottom Messages pane, all three `DETACH PARTITION CONCURRENTLY` commands for June, July, and August 2026 succeeded cleanly in roughly `___` milliseconds each, with zero blocking locks."
+**🎤 SAY ALOUD & DO (scroll to line 1, click Save File, save in `Downloads/pg_sql_t3`, then switch to Tab 1!):**
+> "Scrolling to line 1 in the center SQL editor of Tab 2, I verify all six phases—from Phase 1 `CREATE TABLE process_checks_part` on line 1 through Phase 6 `DETACH PARTITION process_checks_2026_08 CONCURRENTLY` on line 58—are present with zero diagnostic clutter. Now I will click the floppy-disk Save File icon in the top-left Query Tool toolbar, pause a second, navigate into `Downloads` and `pg_sql_t3`, type the filename `V004__monthly_range_partitioning_and_archival.sql`, and click Save. Next, I will click the Tab 1 header in the top query tab bar and pause a second to run our final post-archival audit."
 
-#### Step F2 — Save Complete 6-Phase `final output 1.sql` Directly from Tab 2 (Zero Drag-Select!)
+#### Step F3 — Run Final Audit Query in Tab 1 (Lines 33–43) & Export `final output 2.csv`
 
-**🖱️ ACTION (pause ~1.5 s after each click):**
-1. Scroll to Line 1 of Tab 2 to visually confirm **Phase 1 (`CREATE TABLE process_checks_part`) through Phase 6 (`DETACH PARTITION process_checks_2026_08 CONCURRENTLY;`)** are all present *(pause ~1.5 s)*.
-2. Click the **Save File** floppy-disk icon in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-3. Save inside `Downloads` → `pg_sql_t3` as **`V004__monthly_range_partitioning_and_archival.sql`** *(pause ~1.5 s)*.
+**🎤 SAY ALOUD & DO (click end of line 31 in Tab 1, hit Enter twice to line 33, explain Chunk 4A!):**
+> "Clicking the end of line 31 in the center SQL editor of Tab 1, I will hit Enter twice to move down to line 33 for our final retention audit. On lines 33 through 37, I will select the table name, active attached partition count from `pg_inherits`, hot row count in `process_checks_part`, and total preserved archived rows across the three standalone tables `2026_06`, `2026_07`, and `2026_08`."
 
-**🎤 SAY ALOUD:**
-> "Scrolling to line 1 of Tab 2, I verify all six phases—from `CREATE TABLE process_checks_part` through the three `DETACH PARTITION CONCURRENTLY` statements—are present with zero diagnostic clutter. Clicking the Save File icon in the top-left Query Tool toolbar, I saved the complete migration script to `pg_sql_t3` as `V004__monthly_range_partitioning_and_archival.sql`."
-
-#### Step F3 — Run Final Audit Query & Export `final output 2.csv` from Tab 1
-
-**🖱️ ACTION:** Click the **Tab 1** header in the top query tab bar *(pause ~1.5 s)*.
-
-**🎤 SAY ALOUD (BEFORE typing Chunk 4A in Tab 1):**
-> "Switching back to Tab 1, I will run the final retention and index-footprint audit query summarizing active partition count, active hot rows, preserved archived rows, active non-primary-key index size in megabytes, and total dead tuples across all 2026 partitions."
-
-**⌨️ TYPE (quietly, ~9 s — Chunk 4A in Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 33–37 — Chunk 4A, ~9 s):**
 ```sql
 SELECT 'process_checks_part' AS table_name,
   (SELECT count(*) FROM pg_inherits WHERE inhparent = 'process_checks_part'::regclass) AS active_parts,
@@ -508,10 +477,10 @@ SELECT 'process_checks_part' AS table_name,
     + (SELECT count(*) FROM process_checks_2026_08) AS archived_rows,
 ```
 
-**🎤 PAUSE & SAY ALOUD (BEFORE typing Chunk 4B in Tab 1):**
-> "Now in the center SQL editor of Tab 1, I will add the remaining two audit columns: active non-primary-key index size in megabytes across attached partitions, and total dead tuples from `pg_stat_user_tables`."
+**🎤 SAY ALOUD & DO (hit Enter to line 38, explain Chunk 4B!):**
+> "Hitting Enter to move to line 38 in the center SQL editor of Tab 1, I will add the remaining two audit columns across lines 38 through 43: active non-primary-key index size in megabytes across attached partitions, and total dead tuples across all 2026 partitions from `pg_stat_user_tables`—expecting active non-PK indexes well under 15 megabytes and zero dead tuples."
 
-**⌨️ TYPE (quietly, ~8 s — Chunk 4B in Tab 1):**
+**⌨️ TYPE in Tab 1 (Lines 38–43 — Chunk 4B, ~8 s):**
 ```sql
   (SELECT round(sum(pg_indexes_size(c.oid) - pg_relation_size(i.indexrelid)) / 1048576.0, 2)
    FROM pg_inherits inh JOIN pg_class c ON c.oid = inh.inhrelid
@@ -521,42 +490,26 @@ SELECT 'process_checks_part' AS table_name,
    FROM pg_stat_user_tables WHERE relname LIKE 'process_checks_2026_%') AS dead_tups;
 ```
 
-**🖱️ ACTION:** Highlight ONLY the final audit query in Tab 1 *(pause ~1.5 s)* and click **Execute** in the top-left Query Tool toolbar *(pause ~1.5 s)*.
-
-**🎤 PAUSE & SAY ALOUD (reading EVERY exact column from bottom Data Output pane):**
-> "In the bottom Data Output pane, the audit confirms: `table_name` is `process_checks_part`, `active_parts` is `___` (September through December 2026), `hot_rows` is `___`, `archived_rows` is `___` (preserving all 600,000 rows with zero data loss), `active_non_pk_mb` dropped from `___` megabytes down to `___` megabytes—roughly a 51 percent reduction well under our 15-megabyte target—and `dead_tups` is `___`."
-
-**🖱️ ACTION (export CSV — pause ~1.5 s after each click):**
-1. Click the **Save results to file** (download arrow icon) in the bottom Data Output pane toolbar *(pause ~1.5 s)*.
-2. Save inside `Downloads` → `pg_sql_t3` as **`partition_pruning_and_archival_audit.csv`** *(pause ~1.5 s)*.
-
-**🎤 SAY ALOUD:**
-> "In the bottom Data Output pane toolbar, I clicked Save results to file and exported the audit metrics to `pg_sql_t3` as `partition_pruning_and_archival_audit.csv`."
+**🎤 SAY ALOUD & DO (highlight lines 33–43, Execute, read EVERY exact column, then export CSV!):**
+> "In the center SQL editor of Tab 1, I will drag-select lines 33 through 43, pause a second, and click the Execute button in the top-left Query Tool toolbar. In the bottom Data Output pane, the audit confirms: `table_name` is `process_checks_part`, `active_parts` is `___` (September through December 2026), `hot_rows` is `___`, `archived_rows` is `___` (preserving all 600,000 rows with zero data loss), `active_non_pk_mb` dropped from `___` megabytes down to `___` megabytes—roughly a 51 percent reduction well under our 15-megabyte target—and `dead_tups` is `___`.
+>
+> Now in the bottom Data Output pane toolbar, I will click the Save results to file download icon, pause a second, navigate into `Downloads` and `pg_sql_t3`, name the file `partition_pruning_and_archival_audit.csv`, and click Save."
 
 #### Step F4 — Refresh & Expand Object Explorer to Visually Confirm Active & Archived Tables
 
-**🖱️ ACTION (pause ~1.5 s after EVERY click!):**
-1. Right-click **`Tables`** in the left Object Explorer *(pause ~1.5 s)* → click **Refresh...** *(pause ~1.5 s)*.
-2. Expand **`process_checks_part`** in the left Object Explorer *(pause ~1.5 s)* → expand **`Partitions`** *(pause ~1.5 s)*.
-
-**🎤 SAY ALOUD:**
-> "In the left Object Explorer, after refreshing `Tables` and expanding `process_checks_part` and `Partitions`, we visually confirm the four active partitions—`process_checks_2026_09`, `process_checks_2026_10`, `process_checks_2026_11`, and the pre-provisioned `process_checks_2026_12`—while `process_checks_2026_06`, `process_checks_2026_07`, and `process_checks_2026_08` now appear cleanly as standalone archived tables under `Tables` ready for cold storage export."
+**🎤 SAY ALOUD & DO (perform each click in the left Object Explorer right as you speak it!):**
+> "Finally, in the left Object Explorer, I will right-click `Tables`, pause a second, and click `Refresh...` to load the new partition objects. Next, I will click the expand arrow next to `process_checks_part` in the left Object Explorer, pause a second, and expand `Partitions`. Under `Partitions`, we visually confirm the four active partitions—`process_checks_2026_09`, `process_checks_2026_10`, `process_checks_2026_11`, and the pre-provisioned `process_checks_2026_12`—while `process_checks_2026_06`, `process_checks_2026_07`, and `process_checks_2026_08` now appear cleanly as standalone archived tables under `Tables` ready for cold storage export."
 
 ---
 
 ### SECTION G — Concise Verbal Epilogue (`20:30 – 22:00`, ≤ 4:00, ZERO typing!)
 
-**🖱️ ACTION:** Keep Tab 1 visible with the final audit row displayed in the bottom Data Output pane while speaking.
-
-**🎤 SAY ALOUD (read ONLY exact values you actually observed!):**
+**🎤 SAY ALOUD & DO (keep Tab 1's final audit row visible in Data Output while speaking, then click TaskRecorder → Stop Recording!):**
 > "All acceptance criteria are verified live: we audited and rejected all five bugs in `V004__draft_partition_archival_broken.sql`, built a declarative monthly range-partitioned architecture (`process_checks_part`) preserving Task 1 and Task 2's constraints and indexes, demonstrated a zero-scan `ATTACH PARTITION` on June 2026, proved planning-time single-partition pruning and zero-heap-fetch `Index Only Scan` on November queries with zero `Merge Append`, archived `___` rows via `DETACH PARTITION CONCURRENTLY` with `___` dead tuples, slashed active non-primary-key index size from `___` megabytes down to `___` megabytes—strictly under our 15-megabyte hot-window cap—and saved both `V004__monthly_range_partitioning_and_archival.sql` and `partition_pruning_and_archival_audit.csv` in `Downloads/pg_sql_t3`.
 >
 > The four key engineering decisions were: replacing `DELETE` with declarative range partitioning and `DETACH PARTITION CONCURRENTLY` to avoid breaking `check_incidents` foreign keys and creating over 306,000 dead tuples; adopting a composite primary key `(id, created_at)` required by PostgreSQL for local partition uniqueness; omitting the `DEFAULT` partition and pre-provisioning `process_checks_2026_12` in UTC so PostgreSQL eliminates `Merge Append` overhead and allows concurrent detaches; and pre-building the primary key plus pre-validating a range `CHECK` constraint on June 2026 so `ATTACH PARTITION` finishes in milliseconds without scanning 100,000 rows under parent lock.
 >
-> One production caveat: before swapping live application traffic from `process_checks` to `process_checks_part`, we would pair dual-write triggers or logical replication with an automated `pg_partman` or cron job provisioning future monthly partitions ahead of schedule and updating `check_incidents` to reference `(check_id, check_created_at)`. The classic mistake novices make is adding a `DEFAULT` partition as a safety net without realizing it silently blocks `DETACH PARTITION CONCURRENTLY` in production, or deleting old rows in place and triggering massive MVCC bloat. Thank you."
-
-**🖱️ ACTION (to finish):**
-1. Click **TaskRecorder** in the Dock *(pause ~1.5 s)* → click **Stop Recording** → wait until **Idle**.
+> One production caveat: before swapping live application traffic from `process_checks` to `process_checks_part`, we would pair dual-write triggers or logical replication with an automated `pg_partman` or cron job provisioning future monthly partitions ahead of schedule and updating `check_incidents` to reference `(check_id, check_created_at)`. The classic mistake novices make is adding a `DEFAULT` partition as a safety net without realizing it silently blocks `DETACH PARTITION CONCURRENTLY` in production, or deleting old rows in place and triggering massive MVCC bloat. Now I will click `TaskRecorder` in the Dock and click Stop Recording. Thank you."
 
 ---
 
