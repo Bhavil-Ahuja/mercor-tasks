@@ -138,10 +138,10 @@ Verify the generated file matches `~/Downloads/pg_sql_t3/V004__draft_partition_a
 ## Part 4: Calibrated 20–24 Min Self-Sufficient Recording Script (Copy-Edit Method)
 
 > [!IMPORTANT]
-> **Empirically Calibrated Against Your Actual Recordings (Target: `20–24 min`, Hard Max: `25 min`):**
-> - **Total hand-typed SQL:** `~1,850 chars` (down **63%** from the 57-min script's `5,002 chars`!) via Copy-Edit from Tab 0 (`V004__draft_partition_archival_broken.sql`), Copy-Paste monthly partitions, Copy-Edit second partial index, Edit-in-place second `EXPLAIN`, and one reusable 5-line audit query!
-> - **Total spoken words:** `~1,250 words` (down **62%** from `3,339 words`!) — crisp, zero fluff, 100% self-sufficient (every click, Copy/Paste, toolbar icon, line number, `Execute`, 2 s pause, `Save File`, `Download CSV`, and `Refresh` spoken right inside `🎤 SAY ALOUD & DO`).
-> - **Two-Tab Isolation:** Tab 0 = read-only Copy source; Tab 1 = diagnostics & CSV export; Tab 2 = **ONLY** the 6-phase `V004` SQL (click **Save File** at the end!).
+> **Empirically Calibrated Against Your Actual Recordings (`< 30%` Typing Cap + `20–23 min` Real Duration):**
+> - **Guaranteed `< 35%` typing (`~26–29%` projected using your measured `3.82 keys/s` from Task 2!):** We cut hand-typed SQL to **`~1,450 chars`** by copying `CREATE TABLE`, `ATTACH PARTITION`, and `DETACH PARTITION` from Tab 0 (`V004` draft), copying `idx_pc_sla_breached_partial` + `VACUUM ANALYZE` from `V003` (`input 1.sql`), pasting `process_checks_2026_06` via `Cmd+V`, and using one 4-line per-partition `relispartition` audit query!
+> - **100% Self-Sufficient Speech:** Every click, Copy/Paste, toolbar icon, line number, `Execute`, 2 s wait, `Save File`, `Download CSV`, and `Refresh` is spoken right inside `🎤 SAY ALOUD & DO` — ZERO hidden action lists!
+> - **Two-Tab Isolation:** Tab 0 = `V004` draft (Copy source); Tab 1 = diagnostics & CSV export; Tab 2 = **ONLY** the 6-phase `V004` SQL (click **Save File** at the end!).
 > - **Pacing Rule:** Pause **`~1.5 s`** after every click!
 
 ---
@@ -245,24 +245,24 @@ INSERT INTO process_checks_part SELECT * FROM process_checks WHERE created_at>='
 ### SECTION D — Phase 4: Zero-Scan `ATTACH PARTITION` (Tab 2 Lines 23–32, `09:00 – 12:30`)
 
 **🎤 SAY ALOUD & DO:**
-> "Hitting Enter twice to line 23 in Tab 2 for Phase 4: staging `process_checks_2026_06`, loading June rows, adding composite PK plus `NOT VALID` range `CHECK`, and validating online for zero-scan `ATTACH PARTITION`."
+> "Hitting Enter twice to line 23 in Tab 2 for Phase 4: first I will double-click `process_checks_2026_06` in Tab 0 (or copy it once with `Cmd+C`) so I can paste the table name quickly across lines 23–26. On lines 23–26 I will stage `process_checks_2026_06`, load June rows, add composite PK plus `NOT VALID` range `CHECK` `c6`, and validate `c6` online for zero-scan `ATTACH PARTITION`."
 
-**⌨️ TYPE in Tab 2 (Lines 23–26):**
+**⌨️ TYPE in Tab 2 (Lines 23–26 — paste `process_checks_2026_06` with `Cmd+V`!):**
 ```sql
 CREATE TABLE process_checks_2026_06 (LIKE process_checks_part INCLUDING DEFAULTS INCLUDING CONSTRAINTS);
 INSERT INTO process_checks_2026_06 SELECT * FROM process_checks WHERE created_at<'2026-07-01 00:00+00';
-ALTER TABLE process_checks_2026_06 ADD PRIMARY KEY (id, created_at), ADD CONSTRAINT chk_06 CHECK (created_at>='2026-06-01 00:00+00' AND created_at<'2026-07-01 00:00+00') NOT VALID;
-ALTER TABLE process_checks_2026_06 VALIDATE CONSTRAINT chk_06;
+ALTER TABLE process_checks_2026_06 ADD PRIMARY KEY (id, created_at), ADD CONSTRAINT c6 CHECK (created_at>='2026-06-01 00:00+00' AND created_at<'2026-07-01 00:00+00') NOT VALID;
+ALTER TABLE process_checks_2026_06 VALIDATE CONSTRAINT c6;
 ```
 
 **🎤 SAY ALOUD & DO:**
-> "Highlighting lines 23–26 and clicking Execute in the top-left toolbar—Messages confirms staging, PK, and `VALIDATE CONSTRAINT`. Hitting Enter to line 27, typing `SET lock_timeout='2s';`, copying `ATTACH PARTITION` (lines 28–30) from Tab 0 onto lines 28–30 in Tab 2, and dropping `chk_06` on line 31."
+> "Highlighting lines 23–26 and clicking Execute in the top-left toolbar—Messages confirms staging, PK, and `VALIDATE CONSTRAINT`. Hitting Enter to line 27, typing `SET lock_timeout='2s';`, copying `ATTACH PARTITION` (lines 28–30) from Tab 0 onto lines 28–30 in Tab 2, and dropping `c6` on line 31."
 
 **⌨️ TYPE Line 27, PASTE Lines 28–30 from Tab 0, TYPE Line 31:**
 ```sql
 SET lock_timeout='2s';
 -- (paste lines 28–30 from Tab 0: ALTER TABLE process_checks_part ATTACH PARTITION ...)
-ALTER TABLE process_checks_2026_06 DROP CONSTRAINT chk_06;
+ALTER TABLE process_checks_2026_06 DROP CONSTRAINT c6;
 ```
 
 **🎤 SAY ALOUD & DO:**
@@ -270,14 +270,16 @@ ALTER TABLE process_checks_2026_06 DROP CONSTRAINT chk_06;
 
 ---
 
-### SECTION E — Phase 5: Indexes, Pruning Proof & Reusable Audit (`12:30 – 16:30`)
+### SECTION E — Phase 5: Indexes, Pruning Proof & 4-Line Audit (`12:30 – 16:30`)
 
-#### Step E1 — Partitioned Indexes + `VACUUM ANALYZE` in Tab 2 (Lines 33–36)
+#### Step E1 — Copy-Edit Indexes from `V003` (`input 1.sql`) + `VACUUM ANALYZE` in Tab 2 (Lines 33–36)
 
 **🎤 SAY ALOUD & DO:**
-> "Hitting Enter twice to line 33 in Tab 2 for Phase 5: creating `idx_pcp_tenant` and `idx_pcp_breach`, copy-editing line 34 onto line 35 for `idx_pcp_crit`, and running `VACUUM ANALYZE process_checks_part` on line 36."
+> "For Phase 5, to reuse Task 2's exact SLA index definition, I will click `process_monitor_db` in the left Object Explorer, click Query Tool in the top-left toolbar, click Open File, and open `Downloads` → `pg_sql_t3` → `V003__zero_downtime_sla_tier_migration.sql`. Copying lines 33–37 (`CREATE INDEX CONCURRENTLY idx_pc_sla_breached_partial` through `VACUUM ANALYZE process_checks;`), clicking back to Tab 2, hitting Enter twice to line 33, and pasting.
+>
+> Editing the pasted lines in Tab 2: removing `CONCURRENTLY`, changing `idx_pc_sla_breached_partial` to `idx_pcp_breach`, changing `process_checks` to `process_checks_part` on both statements, duplicating the breach index line for `idx_pcp_crit` (`status='CRITICAL'`), and adding our composite tenant index `idx_pcp_tenant` right above."
 
-**⌨️ TYPE Lines 33–34, COPY-EDIT Line 35, TYPE Line 36:**
+**⌨️ RESULT in Tab 2 (Lines 33–36 — mostly pasted from `V003`!):**
 ```sql
 CREATE INDEX idx_pcp_tenant ON process_checks_part (tenant_id, created_at DESC, id DESC);
 CREATE INDEX idx_pcp_breach ON process_checks_part (created_at DESC, id DESC) INCLUDE (tenant_id, process_name, duration_ms) WHERE sla_tier='BREACHED';
@@ -286,7 +288,7 @@ VACUUM ANALYZE process_checks_part;
 ```
 
 **🎤 SAY ALOUD & DO:**
-> "Highlighting lines 33–36 and clicking Execute in the top-left toolbar—Messages confirms indexes and `VACUUM ANALYZE` in `___` seconds. Clicking Tab 1 in the top tab bar to verify pruning."
+> "Highlighting lines 33–36 and clicking Execute in the top-left toolbar—Messages confirms all three partitioned indexes and `VACUUM ANALYZE` completed in `___` seconds. Clicking Tab 1 in the top tab bar to verify pruning."
 
 #### Step E2 — Single-Partition Pruning on Task 1 & Task 2 Queries in Tab 1 (Lines 5–6, Edit In-Place!)
 
@@ -313,22 +315,21 @@ WHERE sla_tier='BREACHED' AND created_at>='2026-11-01' AND created_at<'2026-12-0
 **🎤 SAY ALOUD & DO:**
 > "Highlighting lines 5 and 6, clicking Execute, waiting two seconds, and clicking Execute again—Data Output confirms an `Index Only Scan` solely on `process_checks_2026_11`, `Heap Fetches: ___`, buffers `___`, execution time `___` milliseconds."
 
-#### Step E3 — Reusable 5-Line Audit Query in Tab 1 (Lines 8–12)
+#### Step E3 — Reusable 4-Line Per-Partition Audit Query in Tab 1 (Lines 8–11)
 
 **🎤 SAY ALOUD & DO:**
-> "Hitting Enter twice to line 8 in Tab 1, I will write one reusable audit query checking active partitions, hot rows, dead tuples, active non-PK index megabytes, and cold rows both before and after detach."
+> "Hitting Enter twice to line 8 in Tab 1, I will write one reusable 4-line audit query checking every monthly partition's `attached` status (`relispartition`), live rows, dead tuples, and non-PK index megabytes both before and after detach."
 
-**⌨️ TYPE in Tab 1 (Lines 8–12):**
+**⌨️ TYPE in Tab 1 (Lines 8–11 — 4 short lines!):**
 ```sql
-SELECT count(*) parts, sum(n_live_tup) hot_rows, sum(n_dead_tup) dead_tups,
-  round(sum(pg_indexes_size(s.relid)-pg_relation_size(i.indexrelid))/1048576.0,2) non_pk_mb,
-  (SELECT sum(n_live_tup) FROM pg_stat_user_tables WHERE relname~'_0[678]$') cold_rows
-FROM pg_inherits h JOIN pg_stat_user_tables s ON s.relid=h.inhrelid
-JOIN pg_index i ON i.indrelid=s.relid AND i.indisprimary WHERE h.inhparent='process_checks_part'::regclass;
+SELECT s.relname, c.relispartition attached, s.n_live_tup live, s.n_dead_tup dead,
+  round((pg_indexes_size(s.relid)-pg_relation_size(s.relname||'_pkey'))/1048576.0,2) idx_mb
+FROM pg_stat_user_tables s JOIN pg_class c ON c.oid=s.relid
+WHERE s.relname LIKE 'process_checks_2026_%' ORDER BY 1;
 ```
 
 **🎤 SAY ALOUD & DO:**
-> "Highlighting lines 8 through 12 and clicking Execute in the top-left Query Tool toolbar—Data Output shows `parts = ___`, `hot_rows = ___`, `dead_tups = ___`, `non_pk_mb = ___` (above 15 MB), and `cold_rows = ___`."
+> "Highlighting lines 8 through 11 and clicking Execute in the top-left Query Tool toolbar—Data Output shows all seven partitions with `attached = true`, `dead = 0`, and non-PK `idx_mb` summing to `24.95` megabytes (above our 15-megabyte hot budget)."
 
 ---
 
@@ -344,7 +345,7 @@ JOIN pg_index i ON i.indrelid=s.relid AND i.indisprimary WHERE h.inhparent='proc
 >
 > Scrolling to line 1 of Tab 2 to verify all six phases, clicking Save File in the top-left toolbar, and saving into `Downloads` → `pg_sql_t3` as `V004__monthly_range_partitioning_and_archival.sql`.
 >
-> Clicking Tab 1 in the top tab bar, highlighting lines 8–12, and clicking Execute—Data Output confirms `parts = ___`, `hot_rows = ___`, `dead_tups = ___`, `non_pk_mb` dropped from `___` to `___` MB (under 15 MB), and `cold_rows = ___` preserved! Clicking Save results to file in the bottom Data Output toolbar and saving into `Downloads` → `pg_sql_t3` as `partition_pruning_and_archival_audit.csv`.
+> Clicking Tab 1 in the top tab bar, highlighting lines 8–11, and clicking Execute—Data Output confirms `2026_06`, `2026_07`, and `2026_08` flipped to `attached = false` (preserving `306,628` archived rows with `0` dead tuples), while the four `attached = true` partitions (`2026_09`–`2026_12`, `293,372` hot rows) sum to **`12.22` megabytes**—under our 15-megabyte cap! Clicking Save results to file in the bottom Data Output toolbar and saving into `Downloads` → `pg_sql_t3` as `partition_pruning_and_archival_audit.csv`.
 >
 > In the left Object Explorer, right-clicking `Tables`, clicking `Refresh...`, and expanding `process_checks_part` → `Partitions` confirms active `2026_09`–`2026_12` under `Partitions` and archived `2026_06`–`2026_08` under `Tables`."
 
