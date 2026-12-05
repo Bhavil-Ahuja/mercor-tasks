@@ -126,77 +126,69 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
   ```
 - [ ] **Clean neutral folder `~/Downloads/pg_sql_t2/`:** Contains ONLY the 3 input files (`V002__process_checks_index_and_keyset.sql`, `index_footprint_and_stats_audit.csv`, `V003__draft_sla_migration_broken.sql`). Zero Mercor/Dawn files or old outputs!
 - [ ] **Neutral Goal Doc title:** Chrome Google Doc titled **`Zero-Downtime PostgreSQL Schema Migration Goal`** showing ONLY your approved `Goal*` text. Only visible window behind TaskRecorder.
-- [ ] **`pgAdmin 4` (`app_admin`):** Server **Disconnected** & **Servers** collapsed, zero Query Tool tabs open, sized to Fill, then **minimized** (yellow `-`).
+- [ ] **`pgAdmin 4` (`app_admin`) — MUST START COMPLETELY EMPTY!** Close **every** old Query Tool tab from previous runs (click `×` on each tab until only the blank Dashboard / empty workspace remains), right-click **`Local Process Monitor (PG17)` → Disconnect from server**, collapse **Servers**, size window to Fill, then **minimize** (`-`).
 - [ ] **TaskRecorder 2.5.0:** Exact approved `Goal*` in Task Description, `Used Apps` = **`pgAdmin`**, all 3 permissions green, mic checked.
 - [ ] **Accessibility Inspector:** Running (red-button closed, dot under Dock icon). **Slack & unused apps QUIT.** Focus → Do Not Disturb ON.
 
 ---
 
-## Part 4: Review-Hardened Live-Recording Script (`17–20 Minutes`)
+## Part 4: Review #1-Hardened Live-Recording Script (`20–24 Minutes`)
 
 > [!IMPORTANT]
-> **4 Live-Recording Habits (guarantees ZERO AutoQC flags & ZERO reviewer send-backs!):**
-> 1. **Pause ~1.5 seconds after EVERY click** before typing, scrolling, or clicking again. If running a query twice for warm cache, **wait 2 full seconds** between clicks!
-> 2. **Keep talking while typing** (no silence ≥ 10 s!). Narrate each SQL line and `Enter` key as you go.
-> 3. **Read ONLY exact numbers shown in Data Output** (never recite memorized numbers if your live numbers vary slightly).
-> 4. **Name the Execute button's location once in Step B3**, then simply say `"click Execute"` and spend your narration on the engineering judgment and live results.
-
-### Exact Live Numbers Verified on Your Machine (`process-monitor-db`)
-| Check | Exact Baseline | Right After Backfill | Final Verified |
-|---|---:|---:|---:|
-| `sla_tier` skew | `WITHIN_SLA` **424,000** (70.67%) · `AT_RISK` **162,500** (27.08%) · `BREACHED` **13,500** (2.25%) | Same (only **176,000** rows updated!) | Same |
-| `process_checks` bloat (`pg_stat_user_tables`) | `n_live_tup = 600,000`, `n_dead_tup = 0`, `heap_sz = 92 MB` | **`n_dead_tup = 176,000`**, `120 MB` | After `VACUUM ANALYZE`: **`n_dead_tup ≈ 0–29`** |
-| `pg_locks` on `VALIDATE CONSTRAINT` | — | **`ShareUpdateExclusiveLock`** ONLY (no `AccessExclusiveLock`!) | `SET NOT NULL` = **`< 1 ms`** (`0.33 ms`!) |
-| Non-PK secondary indexes (`< 30 MB` cap) | `23 MB` + `576 kB` + `32 kB` = **`23.6 MB`** | **`41 MB`** (`idx_pc_tenant_created_id` bloated!) + `1,136 kB` + `848 kB` + `32 kB` = **`42.95 MB` (> 30 MB ❌)** | After `REINDEX CONCURRENTLY`: `23.23 + 0.83 + 0.56 + 0.03` = **`24.65 MB` (< 30 MB ✅)** |
-| New SLA Breach query (`WHERE sla_tier='BREACHED'`) | — | — | **`Index Only Scan`**, **`Heap Fetches: 0`**, **`3` buffers**, **`~0.02 ms`** |
-| Task 1 Keyset query regression check | — | — | **`Index Scan`**, **`28` buffers**, **`~0.05 ms`** (zero regression ✅) |
+> **6 Review #1 Rules (every blocking item & growth note from Khaled M fixed!):**
+> 1. **BLOCKING FIX #1 — Copy ALL 4 Phases into `V003__zero_downtime_sla_tier_migration.sql`:** In Step F2, start your drag-select at **Line 8** (`SET lock_timeout='2s';` right before `ADD COLUMN sla_tier` and `CREATE OR REPLACE PROCEDURE backfill_sla_tier`), NOT at Line 26! Visually confirm Tab 4 starts with `ADD COLUMN sla_tier` + `PROCEDURE backfill_sla_tier` + `CALL` AND ends with `REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;` before saving!
+> 2. **BLOCKING FIX #2 — Actually run the `sla_tier` row-count query** in Step F1 (`SELECT sla_tier, COUNT(*) FROM process_checks GROUP BY 1 ORDER BY 2 DESC;`) and read all 3 rows aloud (`424,000`, `162,500`, `13,500`).
+> 3. **BLOCKING FIX #3 — Read ONLY exact values on screen (look at Data Output whenever you see `___`!):** Never read memorized numbers. Specifically: read the exact `n_dead_tup` & `sz` shown; read exact `shared hit` + `read` + `Execution Time` shown; and in Step F2 remember only `idx_pc_tenant_created_id` and `idx_pc_sla_breached_partial` show active scans (`idx_pc_critical_partial` resets to `0` after `REINDEX CONCURRENTLY` and `idx_ci_open_p1_partial` wasn't queried here).
+> 4. **BLOCKING FIX #4 — Confirm EVERY check & tree refresh aloud:** State what you expect BEFORE running `pg_stat_user_tables`, confirm BOTH `REINDEX` messages explicitly, and after refreshing Object Explorer **expand** `Columns`, `Constraints`, and `Indexes` to confirm `sla_tier`, `chk_pc_sla_vals`, and `idx_pc_sla_breached_partial` appear. If a syntax error ever happens, read the exact error (e.g., *"trailing comma after `idx_scan` on line 3"*) before fixing it.
+> 5. **GROWTH FIX #1 — Empty `pgAdmin 4` + Natural Goal Summary:** Close all old Query Tool tabs before Start Recording, and summarize the Goal, constraints, and plan in your own words instead of reading it verbatim.
+> 6. **GROWTH FIX #2 — Summarize SQL blocks instead of spelling punctuation:** Explain *what* each SQL block does and *why* while typing, rather than dictating every underscore, parenthesis, and semicolon. Pause ~1.5 s after clicks; wait 2 full seconds between warm-cache Execute clicks.
 
 ---
 
-### SECTION A — Opening Goal Statement (`00:00 – 01:05`, max 2:00)
+### SECTION A — Opening Goal Statement (`00:00 – 01:15`, max 2:00)
 
-#### Step A1 — Start Recording & State Goal
+#### Step A1 — Start Recording & Summarize Goal in Your Own Words
 
 **🖱️ ACTION (do first):**
-1. Click **Start Recording** in TaskRecorder *(pause ~1.5 s)* → immediately click TaskRecorder's **yellow Minimize button (`-`)**.
+1. Click **Start Recording** in TaskRecorder *(pause ~1.5 s)* → click TaskRecorder's **yellow Minimize button (`-`)**.
 
-**🎤 SAY ALOUD (with Goal Doc visible):**
-> "My goal, displayed in Google Docs in the center of the screen, is to re-engineer and dry-run an unsafe PostgreSQL schema migration in pgAdmin on our Task 1-optimized 600,000-row `process_checks` table — adding a `NOT NULL` `sla_tier` column, `CHECK` constraints, and an SLA-breach index under a strict 2-second `lock_timeout` without breaking Task 1's 30-megabyte non-PK index budget or sub-15-millisecond keyset latency.
+**🎤 SAY ALOUD (with Goal Doc visible — speak naturally in your own words, DO NOT read it word-for-word!):**
+> "Shown on screen is the goal for this continuation of my previous PostgreSQL tuning task. We are starting from the optimized 600,000-row `process_checks` database (`V002` and its 23.6-megabyte index audit), and a junior developer's unsafe migration PR (`V003__draft_sla_migration_broken.sql`) that tries to add a `NOT NULL` `sla_tier` column in one blocking transaction.
 >
-> I am continuing directly from Task 1's outputs (`V002__process_checks_index_and_keyset.sql` and `index_footprint_and_stats_audit.csv`), starting from an unsafe draft PR (`V003__draft_sla_migration_broken.sql`). I will baseline table bloat and indexes, execute an in-place Expand-Contract migration using a fast default and a batched `PROCEDURE`, verify `ShareUpdateExclusiveLock` live in `pg_locks`, recover post-backfill B-tree bloat online with `REINDEX INDEX CONCURRENTLY`, confirm zero regression on Task 1's keyset query, and save both the verified migration SQL and live audit CSV. Now I'll minimize Chrome and open pgAdmin 4 from the Dock."
+> My constraints are a strict 2-second `lock_timeout` on any `ACCESS EXCLUSIVE` step, zero read/write blocking during full-table validation, minimal MVCC bloat, and preserving our 30-megabyte non-PK index budget and sub-15-millisecond keyset latency. I'll review the unsafe PR in pgAdmin, build an in-place Expand-Contract migration with a fast default and batched `PROCEDURE`, prove `ShareUpdateExclusiveLock` live in `pg_locks`, recover post-backfill index bloat online with `REINDEX INDEX CONCURRENTLY`, verify zero regression on Task 1's keyset query, and save both the complete migration script and live audit CSV. Now I'll minimize Chrome and open pgAdmin 4 from the Dock."
 
 **🖱️ ACTION:**
 1. Click Chrome's **yellow Minimize button (`-`)** *(pause ~1.5 s)*.
-2. Click **pgAdmin 4** in the Dock *(pause ~1.5 s)*.
+2. Click **pgAdmin 4** in the Dock *(pause ~1.5 s — confirm ZERO old Query Tool tabs are open!)*.
 
 ---
 
-### SECTION B — Connect, Review Unsafe PR & Baseline Health (`01:05 – 04:30`)
+### SECTION B — Connect, Review Unsafe PR & Baseline Health (`01:15 – 04:45`)
 
 #### Step B1 — Connect & Open `V003__draft_sla_migration_broken.sql` (`input 3.sql`)
 
 **🎤 SAY ALOUD:**
-> "In pgAdmin's left **Object Explorer**, I'll expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables → process_checks → Indexes** to confirm we are starting from Task 1's exact clean state: `idx_pc_tenant_created_id` and `idx_pc_critical_partial`."
+> "In pgAdmin's left **Object Explorer**, I'll expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables → process_checks → Indexes** to verify our clean post-Task-1 starting state."
 
 **🖱️ ACTION:**
-1. Expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables → process_checks → Indexes** *(pause ~1.5 s)*.
+1. Slowly expand **Servers → Local Process Monitor (PG17) → Databases → process_monitor_db → Schemas → public → Tables → process_checks → Indexes** *(pause ~1.5 s on each expand click!)*.
 
 **🎤 SAY ALOUD:**
-> "In the top toolbar, I will click the **Query Tool** button, then click the **Open File** folder icon at the top-left of the editor to load our unsafe draft PR `V003__draft_sla_migration_broken.sql` from `Downloads/pg_sql_t2`."
+> "We see only Task 1's two indexes on `process_checks`: `idx_pc_tenant_created_id` and `idx_pc_critical_partial`. Now in the top toolbar I'll click the **Query Tool** button, then click the **Open File** folder icon at the top-left of the editor to load `V003__draft_sla_migration_broken.sql` from `Downloads/pg_sql_t2`."
 
 **🖱️ ACTION:**
 1. Click **Query Tool** icon *(pause ~1.5 s)* → click **Open File** folder icon *(pause ~1.5 s)* → select **`Downloads → pg_sql_t2 → V003__draft_sla_migration_broken.sql`** → click **Open** *(pause ~1.5 s)*.
-2. Scroll slowly down the draft PR (~10 s).
+2. Scroll slowly down the draft PR.
 
 **🎤 SAY ALOUD (pointing at the 4 hazards while scrolling):**
-> "Looking at this draft PR, it has four production hazards inside one giant `BEGIN...COMMIT` transaction: first, it updates all 600,000 rows in one lock-heavy shot, creating 600,000 dead tuples; second, `SET NOT NULL` and `ADD CONSTRAINT CHECK` run without `NOT VALID` or `lock_timeout`, holding `ACCESS EXCLUSIVE` for full-table scans; third, a bare `CREATE INDEX` blocks writes and adds ~24 megabytes on all 600k rows, breaking Task 1's 30-megabyte cap; and fourth, why not use a shadow-table swap instead? Because `check_incidents` holds a live foreign key referencing `process_checks(id)`, swapping tables would require rebuilding all Task-1 indexes, re-validating the FK, and doubling disk space. So an **in-place Expand-Contract batched migration** is the right call."
+> "This draft PR has four production hazards inside one `BEGIN...COMMIT` block: updating all 600,000 rows in one transaction locks every row and generates 600,000 dead tuples; `SET NOT NULL` and `CHECK` without `NOT VALID` or `lock_timeout` hold `ACCESS EXCLUSIVE` for full-table scans; bare `CREATE INDEX` blocks writes and adds ~24 megabytes, breaking our 30-megabyte cap; and why reject a shadow-table swap? Because `check_incidents` holds a live FK referencing `process_checks(id)`, so swapping tables would require rebuilding Task 1's indexes, re-validating the FK, and doubling disk space. An **in-place Expand-Contract batched migration** is much safer here."
 
 ---
 
-#### Step B2 — Open Working Tab 2 & Baseline Skew, Table Bloat & Index Size (Lines 1–6)
+#### Step B2 — Open Working Tab 2 & Baseline Table Health, Index Size & Update Scope (Lines 1–6)
 
 **🎤 SAY ALOUD:**
-> "In the top toolbar, I will click **Query Tool** to open a second working tab. On line 1, I'll check our baseline table size and dead tuples via `pg_stat_user_tables`: `SELECT n_live_tup, n_dead_tup, pg_size_pretty(pg_relation_size(relid)) sz FROM pg_stat_user_tables WHERE relname='process_checks';`, then click the triangle **Execute script** button in the top-left Query Tool toolbar."
+> "In the top toolbar I'll click **Query Tool** to open a clean working tab. On line 1, I'll query `pg_stat_user_tables` to baseline live tuples, dead tuples, and heap size on `process_checks`, then click the triangle **Execute script** button in the top-left Query Tool toolbar."
 
 **🖱️ ACTION:**
 1. Click **Query Tool** icon (Tab 2 opens; *pause ~1.5 s*) → click Line 1 *(pause ~1.5 s)* → type Line 1:
@@ -205,19 +197,19 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Click **Execute script** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading Data Output):**
-> "In **Data Output**, `process_checks` starts clean: `600,000` live tuples, `0` dead tuples, and a `92 MB` heap. Pressing **Enter** twice to line 3, I'll type our reusable non-PK index audit on lines 3 and 4 to confirm Task 1's 23.6-megabyte baseline: `SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan`, press **Enter** to line 4, `FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';`."
+**🎤 SAY ALOUD (read EXACT values from Data Output!):**
+> "In **Data Output**, `process_checks` shows `___` live tuples, `___` dead tuples, and a `___` heap. Pressing **Enter** twice to line 3, I'll write a two-line `pg_stat_user_indexes` audit to confirm Task 1's 23.6-megabyte non-PK index baseline."
 
 **🖱️ ACTION:**
-1. Click end of Line 1 *(pause ~1.5 s)* → press **Enter** twice → type Lines 3–4:
+1. Click end of Line 1 *(pause ~1.5 s)* → press **Enter** twice → type Lines 3–4 *(careful: NO trailing comma after `idx_scan`!)*:
    ```sql
    SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan
    FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';
    ```
 2. Drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading Data Output):**
-> "Matches Task 1's `index_footprint_and_stats_audit.csv`: `23 MB`, `576 kB`, and `32 kB` — `23.6 MB` total, leaving `6.4 MB` of headroom under our 30-megabyte cap. Pressing **Enter** twice to line 6, I'll check how many rows actually need an update if we use a fast `DEFAULT 'WITHIN_SLA'`: `SELECT COUNT(*) FILTER (WHERE status<>'OK' OR duration_ms>=250) AS to_update, COUNT(*) AS total FROM process_checks;`."
+**🎤 SAY ALOUD (read EXACT values from Data Output!):**
+> "Data Output matches Task 1's audit CSV: `idx_pc_tenant_created_id` is `___`, `idx_pc_critical_partial` is `___`, and `idx_ci_open_p1_partial` is `___` — 23.6 megabytes total, leaving 6.4 megabytes under our 30-megabyte cap. Pressing **Enter** twice to line 6, I'll count how many rows actually deviate from `'WITHIN_SLA'` so we know how many updates a fast default saves."
 
 **🖱️ ACTION:**
 1. Click end of Line 4 *(pause ~1.5 s)* → press **Enter** twice → type Line 6:
@@ -226,17 +218,17 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Drag-select **Line 6** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading Data Output):**
-> "Only **176,000 out of 600,000 rows** (29.3 percent) are `AT_RISK` or `BREACHED`. By using PostgreSQL 11+ fast metadata `DEFAULT 'WITHIN_SLA'`, we skip updating **424,000 rows** (70.7 percent), cutting MVCC bloat and WAL volume by over two-thirds!"
+**🎤 SAY ALOUD (read EXACT values from Data Output!):**
+> "Only `___` out of `___` rows (about 29.3 percent) need updating. Using PostgreSQL 11+ fast metadata `DEFAULT 'WITHIN_SLA'` skips 424,000 rows — over 70 percent of the table!"
 
 ---
 
-### SECTION C — Phase 1 & 2: Fast Default Column + Batched `PROCEDURE` Backfill (`04:30 – 09:00`)
+### SECTION C — Phase 1 & Phase 2: Fast Default Column + Batched `PROCEDURE` Backfill (`04:45 – 09:15`)
 
-#### Step C1 — Add Column with `lock_timeout = '2s'` and Fast Metadata Default (Lines 8–9)
+#### Step C1 — Phase 1: Add `sla_tier` with `lock_timeout = '2s'` and Fast Default (Lines 8–9)
 
-**🎤 SAY ALOUD:**
-> "Clicking at the end of line 6, I will press **Enter** twice to line 8 and type `SET lock_timeout='2s';` so any DDL fails fast instead of piling up live queries behind an `ACCESS EXCLUSIVE` queue. Pressing **Enter** to line 9, I'll type `ALTER TABLE process_checks ADD COLUMN sla_tier VARCHAR(16) DEFAULT 'WITHIN_SLA';` — a metadata-only change in PostgreSQL 11+ that completes in milliseconds without rewriting the 92-megabyte heap."
+**🎤 SAY ALOUD (summarize what the block does while typing — no punctuation dictation!):**
+> "Starting Phase 1 on line 8, I'll set a 2-second `lock_timeout` so DDL fails fast instead of causing a lock-queue pileup, then add the `sla_tier` column with `DEFAULT 'WITHIN_SLA'` — an instant metadata-only operation in PostgreSQL 11+ with zero table rewrite. I'll highlight lines 8 and 9 and click **Execute**."
 
 **🖱️ ACTION:**
 1. Click end of Line 6 *(pause ~1.5 s)* → press **Enter** twice → type Lines 8–9:
@@ -246,18 +238,18 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Drag-select **Lines 8–9** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading Messages / status bar):**
-> "Completed in a few milliseconds — far below our 2-second lock limit, with zero table rewrite."
+**🎤 SAY ALOUD (read the actual execution time from the bottom status bar!):**
+> "Finished in `___` milliseconds — well under our 2-second lock limit with no heap rewrite."
 
 ---
 
-#### Step C2 — Create & Run Batched `PROCEDURE backfill_sla_tier` (Lines 11–22)
+#### Step C2 — Phase 2: Create & Call Batched `PROCEDURE backfill_sla_tier` (Lines 11–24)
 
-**🎤 SAY ALOUD (narrate continuously while typing — zero silence!):**
-> "Now for Phase 2: why use a `PROCEDURE` instead of a `DO` block or one giant `UPDATE`? Because a `PROCEDURE` can execute `COMMIT;` after each 25,000-ID chunk, releasing row locks and preventing long-running transaction bloat. Pressing **Enter** twice to line 11, I'll define `CREATE OR REPLACE PROCEDURE backfill_sla_tier(p_batch INT) LANGUAGE plpgsql AS $$`, press **Enter** to declare `v_id` starting at 1 and `v_max`, press **Enter** to `BEGIN`, fetch `MAX(id)` into `v_max`, then loop `WHILE v_id <= v_max LOOP`, updating ONLY `WHERE id BETWEEN v_id AND v_id + p_batch - 1 AND (status<>'OK' OR duration_ms>=250)` — setting `BREACHED` for `CRITICAL` or `duration_ms >= 1500`, else `AT_RISK` — then `COMMIT;` and advance `v_id` by `p_batch`."
+**🎤 SAY ALOUD (summarize each part naturally while typing — zero long silences!):**
+> "Now Phase 2: I'm using a `PL/pgSQL` `PROCEDURE` instead of a `DO` block because a procedure can `COMMIT` after each 25,000-ID batch, releasing row locks and limiting transaction bloat. On line 11, I'll define `backfill_sla_tier`, fetch the maximum `id`, and loop in chunks of `p_batch`. Inside each iteration, we update only the 176,000 non-default rows where `status` is not `OK` or `duration_ms` is at least 250 — marking `CRITICAL` or `>= 1500 ms` as `BREACHED` and the rest as `AT_RISK` — then `COMMIT` and advance `v_id`."
 
 **🖱️ ACTION:**
-1. Click end of Line 9 *(pause ~1.5 s)* → press **Enter** twice → type Lines 11–21 while narrating each line:
+1. Click end of Line 9 *(pause ~1.5 s)* → press **Enter** twice → type Lines 11–22 while narrating:
    ```sql
    CREATE OR REPLACE PROCEDURE backfill_sla_tier(p_batch INT) LANGUAGE plpgsql AS $$
    DECLARE v_id BIGINT := 1; v_max BIGINT;
@@ -275,28 +267,28 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 2. Drag-select **Lines 11–22** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD:**
-> "Now pressing **Enter** twice to line 24, I'll type `CALL backfill_sla_tier(25000);` to execute all 24 committed batches of 25,000 IDs, highlight line 24, and click **Execute**."
+> "The procedure compiled cleanly. Two lines below on line 24, I'll call `backfill_sla_tier(25000)` to run all 24 committed chunks, highlight line 24, and click **Execute**."
 
 **🖱️ ACTION:**
-1. Press **Enter** twice → type `CALL backfill_sla_tier(25000);` → drag-select that line *(pause ~1.5 s)* → click **Execute** *(takes ~1.3 s; pause ~1.5 s after completion)*.
+1. Press **Enter** twice → type `CALL backfill_sla_tier(25000);` → drag-select Line 24 *(pause ~1.5 s)* → click **Execute** *(wait ~1.5 s after completion)*.
 
-**🎤 SAY ALOUD:**
-> "All 24 batches finished in around 1.3 seconds! Scrolling back to line 1, I'll re-run our `pg_stat_user_tables` check to measure the exact MVCC dead-tuple bloat."
+**🎤 SAY ALOUD (read actual timing, then check bloat on Line 1!):**
+> "All 24 batches completed in `___`. Now I'll scroll to line 1 and re-run `pg_stat_user_tables` — I expect heap size to have grown from 92 megabytes due to the 176,000 non-HOT row updates, and let's see what `n_dead_tup` reports."
 
 **🖱️ ACTION:**
 1. Scroll to Line 1 → drag-select **Line 1** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading exact Data Output):**
-> "In **Data Output**, `n_dead_tup` is exactly **176,000** and the heap grew from 92 to 120 megabytes — saving 424,000 dead tuples compared to the draft PR's 600,000-row update."
+**🎤 SAY ALOUD (READ THE EXACT NUMBERS SHOWN ON SCREEN — NEVER SAY 176,000 IF SCREEN SHOWS 0!):**
+> "In **Data Output**, heap size grew from `92 MB` to `___` (proving the 176,000 non-HOT row updates landed on new heap pages, still far less than doubling the table to ~184 MB), `n_live_tup` is `___`, and `n_dead_tup` currently shows `___` *(note: if `0`, explain that stats flush asynchronously or autovacuum already began sweeping; if `176,000`, note those 176,000 dead tuples need non-blocking `VACUUM ANALYZE`)*."
 
 ---
 
-### SECTION D — Phase 3: Two-Phase `NOT VALID` / `VALIDATE`, Live `pg_locks` & Zero-Scan `SET NOT NULL` (`09:00 – 13:00`)
+### SECTION D — Phase 3: Two-Phase `NOT VALID` / `VALIDATE`, Live `pg_locks` & Zero-Scan `SET NOT NULL` (`09:15 – 13:15`)
 
-#### Step D1 — Add `NOT VALID` Check Constraints Under `lock_timeout = '2s'` (Lines 26–28)
+#### Step D1 — Add `NOT VALID` Constraints Under `lock_timeout = '2s'` (Lines 26–28)
 
-**🎤 SAY ALOUD (speak while typing):**
-> "Scrolling back to the bottom of Tab 2, I'll press **Enter** twice after `CALL` to enforce `SET lock_timeout='2s';`, then add two `NOT VALID` check constraints — `chk_pc_sla_nn` checking `sla_tier IS NOT NULL` so PostgreSQL 12+ can later promote `SET NOT NULL` with zero table scan, and `chk_pc_sla_vals` validating the three allowed enum strings. Because they are `NOT VALID`, both acquire `ACCESS EXCLUSIVE` for under 2 milliseconds to update metadata only."
+**🎤 SAY ALOUD (summarize while typing):**
+> "Scrolling to the bottom of Tab 2 for Phase 3: I'll enforce a 2-second `lock_timeout` and add two `NOT VALID` check constraints — `chk_pc_sla_nn` checking `sla_tier IS NOT NULL` to unlock PostgreSQL 12+ zero-scan `SET NOT NULL` later, and `chk_pc_sla_vals` restricting values to `BREACHED`, `AT_RISK`, and `WITHIN_SLA`. Because both are `NOT VALID`, the `ACCESS EXCLUSIVE` lock is metadata-only and completes in milliseconds."
 
 **🖱️ ACTION:**
 1. Scroll to bottom → press **Enter** twice → type Lines 26–28:
@@ -305,14 +297,14 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ALTER TABLE process_checks ADD CONSTRAINT chk_pc_sla_nn CHECK (sla_tier IS NOT NULL) NOT VALID;
    ALTER TABLE process_checks ADD CONSTRAINT chk_pc_sla_vals CHECK (sla_tier IN ('BREACHED','AT_RISK','WITHIN_SLA')) NOT VALID;
    ```
-2. Drag-select those 3 lines *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
+2. Drag-select **Lines 26–28** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 ---
 
 #### Step D2 — Prove Live `ShareUpdateExclusiveLock` in `pg_locks` During `VALIDATE CONSTRAINT`
 
-**🎤 SAY ALOUD (speak while typing):**
-> "Now let's prove empirically in `pg_locks` that `VALIDATE CONSTRAINT` does NOT block reads or writes. Two lines below, I'll open a `BEGIN;` block, run `ALTER TABLE process_checks VALIDATE CONSTRAINT chk_pc_sla_nn;`, query `SELECT mode, granted FROM pg_locks WHERE pid=pg_backend_pid() AND relation='process_checks'::regclass;`, and close with `COMMIT;` — executing lines 1–3 of that block first so we see the live lock held before committing!"
+**🎤 SAY ALOUD (summarize while typing):**
+> "Next, I'll prove live in `pg_locks` that `VALIDATE CONSTRAINT` never blocks reads or writes. Two lines below, I'll open a `BEGIN` transaction, validate `chk_pc_sla_nn`, inspect `pg_locks` for my backend PID on `process_checks`, and put `COMMIT` on the last line — running only the first three lines first so we see the exact lock held before committing."
 
 **🖱️ ACTION:**
 1. Press **Enter** twice → type these 4 lines:
@@ -325,17 +317,17 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 2. Drag-select **ONLY the first 3 lines (`BEGIN;` through `SELECT mode...;`)** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (hovering over `ShareUpdateExclusiveLock` in Data Output):**
-> "Look at **Data Output**: the ONLY lock held during the entire 600,000-row validation scan is **`ShareUpdateExclusiveLock`** (`granted = true`) — zero `AccessExclusiveLock`! Concurrent `SELECT`, `INSERT`, `UPDATE`, and `DELETE` stay 100 percent online. Now I'll highlight `COMMIT;` and click **Execute** to close the transaction."
+> "Data Output proves it: the ONLY lock held during the 600,000-row validation scan is **`ShareUpdateExclusiveLock`** (`granted = true`) — zero `AccessExclusiveLock`, so reads and writes stay online. Now I'll highlight `COMMIT;` and click **Execute** to finish the transaction."
 
 **🖱️ ACTION:**
 1. Drag-select **only `COMMIT;`** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 ---
 
-#### Step D3 — Validate Values Constraint + PG12+ Zero-Scan `SET NOT NULL` Promotion
+#### Step D3 — Validate Enum Values + PG12+ Zero-Scan `SET NOT NULL` Promotion
 
-**🎤 SAY ALOUD (speak while typing):**
-> "Two lines below, I'll validate `chk_pc_sla_vals` (again under `ShareUpdateExclusiveLock`), then enforce `SET lock_timeout='2s';`, promote `ALTER TABLE process_checks ALTER COLUMN sla_tier SET NOT NULL;` — which skips the table scan completely in PostgreSQL 12+ because `chk_pc_sla_nn` is already validated! — and drop the now-redundant `chk_pc_sla_nn` constraint."
+**🎤 SAY ALOUD (summarize while typing):**
+> "Two lines below, I'll validate `chk_pc_sla_vals` under the same non-blocking lock, re-assert `lock_timeout = '2s'`, promote `sla_tier` to `NOT NULL` — which skips the full-table scan in PostgreSQL 12+ because `chk_pc_sla_nn` is already validated — and drop the redundant `chk_pc_sla_nn` constraint."
 
 **🖱️ ACTION:**
 1. Press **Enter** twice → type:
@@ -347,17 +339,17 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Drag-select those 4 lines *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD:**
-> "Zero-scan `SET NOT NULL` promoted in under a millisecond and `chk_pc_sla_nn` is cleanly dropped."
+**🎤 SAY ALOUD (read actual completion timing from status bar):**
+> "Completed in `___` — `sla_tier` is now strictly `NOT NULL` and constrained with zero blocking table scan."
 
 ---
 
-### SECTION E — Phase 4: Partial Breach Index, Bloat Diagnosis & Online `REINDEX CONCURRENTLY` (`13:00 – 16:30`)
+### SECTION E — Phase 4: Partial Breach Index, Bloat Check & Online `REINDEX CONCURRENTLY` (`13:15 – 17:15`)
 
-#### Step E1 — Create Tiny Partial Breach Index (`CONCURRENTLY`) + Non-Blocking `VACUUM ANALYZE`
+#### Step E1 — Create Partial Breach Index (`CONCURRENTLY`) + Non-Blocking `VACUUM ANALYZE`
 
-**🎤 SAY ALOUD (speak while typing — zero silence!):**
-> "Instead of the draft PR's full `(sla_tier, created_at DESC, id DESC)` index (~24 megabytes), only 2.25 percent of rows (13,500) are `BREACHED`. Two lines below, I'll create a partial covering index `CREATE INDEX CONCURRENTLY idx_pc_sla_breached_partial ON process_checks (created_at DESC, id DESC) INCLUDE (tenant_id, process_name, duration_ms) WHERE sla_tier='BREACHED';` — highlighted alone outside any transaction — followed by non-blocking `VACUUM ANALYZE process_checks;` (never `VACUUM FULL`, which takes `ACCESS EXCLUSIVE`!)."
+**🎤 SAY ALOUD (summarize while typing — zero silence!):**
+> "Instead of the draft PR's full `sla_tier` index (~24 megabytes), only 2.25 percent of rows are `BREACHED`. Two lines below, I'll create a tiny partial covering index `idx_pc_sla_breached_partial` on `(created_at DESC, id DESC)` with `INCLUDE (tenant_id, process_name, duration_ms)` filtered to `WHERE sla_tier='BREACHED'` using `CONCURRENTLY` outside any transaction, followed by non-blocking `VACUUM ANALYZE process_checks` — never `VACUUM FULL`, which takes `ACCESS EXCLUSIVE`."
 
 **🖱️ ACTION:**
 1. Press **Enter** twice → type:
@@ -373,19 +365,22 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 ---
 
-#### Step E2 — Catch the Second-Order B-Tree Bloat Bug on Task 1's Index & Recover Online!
+#### Step E2 — Check Table Health & Catch Second-Order B-Tree Bloat on Task 1's Index
 
-**🎤 SAY ALOUD:**
-> "Scrolling to the top of Tab 2, let's re-run line 1 (`pg_stat_user_tables`) and lines 3–4 (`pg_stat_user_indexes`) to verify dead tuples and Task 1's 30-megabyte index cap."
+**🎤 SAY ALOUD (state expectation BEFORE running Line 1!):**
+> "Scrolling to the top of Tab 2, I'll re-run line 1 (`pg_stat_user_tables`) — I expect `n_dead_tup` to be near zero after `VACUUM ANALYZE` while heap size remains `120 MB` — and then run lines 3 and 4 (`pg_stat_user_indexes`) to check our 30-megabyte secondary-index cap."
 
 **🖱️ ACTION:**
 1. Scroll to top → drag-select **Line 1** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
-2. Drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (hovering over `idx_pc_tenant_created_id` = `41 MB` — HUGE SENIOR CATCH!):**
-> "Aha — look at **Data Output**! `VACUUM ANALYZE` cleared the 176,000 heap dead tuples, **yet `idx_pc_tenant_created_id` bloated from 23 megabytes to 41 megabytes** (and `idx_pc_critical_partial` doubled to `1,136 kB`), pushing total non-PK indexes to **~43 megabytes — breaking Task 1's 30-megabyte budget!** Why? Because our 176,000 non-HOT backfill updates moved rows to new heap pages and split B-tree index pages, and `VACUUM` does not shrink bloated B-trees.
->
-> A bare `REINDEX INDEX` blocks writes with a `SHARE` lock, so at the bottom of Tab 2 I will run **`REINDEX INDEX CONCURRENTLY`** on `idx_pc_tenant_created_id` and `idx_pc_critical_partial` one at a time."
+**🎤 SAY ALOUD (READ EXACT Line 1 output before moving to Lines 3–4!):**
+> "Confirmed: `n_live_tup` is `___`, `n_dead_tup` is `___`, and heap size is `___`. Now I'll highlight lines 3 and 4 and click **Execute** to inspect non-PK index sizes."
+
+**🖱️ ACTION:**
+1. Drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
+
+**🎤 SAY ALOUD (hovering over `idx_pc_tenant_created_id` = `41 MB` — read exact sizes!):**
+> "Look at **Data Output** — even though `VACUUM ANALYZE` cleaned heap tuples, our 176,000 non-HOT updates bloated Task 1's `idx_pc_tenant_created_id` from `23 MB` to `___` (`41 MB`) and doubled `idx_pc_critical_partial` to `___` (`1,136 kB`), pushing total non-PK indexes to ~43 megabytes — breaking Task 1's 30-megabyte cap! Because `VACUUM` doesn't shrink bloated B-trees and bare `REINDEX` blocks writes, I'll scroll to the bottom and run **`REINDEX INDEX CONCURRENTLY`** on each bloated index one at a time."
 
 **🖱️ ACTION:**
 1. Scroll to bottom of Tab 2 → press **Enter** twice → type:
@@ -393,78 +388,119 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    REINDEX INDEX CONCURRENTLY idx_pc_tenant_created_id;
    REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;
    ```
-2. Drag-select **ONLY** line 1 (`REINDEX INDEX CONCURRENTLY idx_pc_tenant_created_id;`) *(pause ~1.5 s)* → click **Execute** *(wait ~0.5 s)*.
-3. Drag-select **ONLY** line 2 (`REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;`) *(pause ~1.5 s)* → click **Execute**.
+2. Drag-select **ONLY** `REINDEX INDEX CONCURRENTLY idx_pc_tenant_created_id;` *(pause ~1.5 s)* → click **Execute** *(wait for `REINDEX` message!)*.
+
+**🎤 SAY ALOUD (confirm FIRST reindex, then explicitly name SECOND reindex!):**
+> "The Messages panel confirms `REINDEX` succeeded for `idx_pc_tenant_created_id`. Next, I will drag-select `REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;` right below it and click **Execute** to shrink the bloated `CRITICAL` partial index online."
+
+**🖱️ ACTION:**
+1. Drag-select **ONLY** `REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;` *(pause ~1.5 s)* → click **Execute** *(wait for `REINDEX` message!)*.
+
+**🎤 SAY ALOUD:**
+> "Messages confirms `REINDEX` succeeded for `idx_pc_critical_partial` as well."
 
 ---
 
-### SECTION F — Final Verification, Export Audit CSV & Save Migration SQL (`16:30 – 18:15`)
+### SECTION F — Run ALL Verification Checks, Export Audit CSV & Save COMPLETE `V003` SQL (`17:15 – 21:00`)
 
-#### Step F1 — Verify `< 1 ms` SLA Breach Scan + Zero Regression on Task 1 Keyset Query
+#### Step F1 — Verify `sla_tier` Row Counts, `< 1 ms` SLA Breach Scan & Task 1 Keyset Regression
 
-**🎤 SAY ALOUD:**
-> "At the bottom of Tab 2, I'll verify our new SLA-breach dashboard query uses `idx_pc_sla_breached_partial` with `Heap Fetches: 0`, and check `sla_tier` row counts."
+**🎤 SAY ALOUD (summarize while typing — BOTH queries run on camera!):**
+> "Two lines below, I will verify the final `sla_tier` row distribution across all 600,000 rows, and then run `EXPLAIN (ANALYZE, BUFFERS)` on our new `BREACHED` SLA dashboard query."
 
 **🖱️ ACTION:**
-1. Press **Enter** twice → type:
+1. Press **Enter** twice → type BOTH queries:
    ```sql
+   SELECT sla_tier, COUNT(*) FROM process_checks GROUP BY 1 ORDER BY 2 DESC;
+
    EXPLAIN (ANALYZE, BUFFERS)
    SELECT id, tenant_id, process_name, duration_ms, created_at FROM process_checks
    WHERE sla_tier='BREACHED' AND created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'
    ORDER BY created_at DESC, id DESC LIMIT 50;
    ```
-2. Drag-select that query *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
+2. Drag-select **ONLY** `SELECT sla_tier, COUNT(*) ...;` *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (read exact on-screen numbers!):**
-> "In **Data Output**: **`Index Only Scan using idx_pc_sla_breached_partial`**, **`Heap Fetches: 0`**, **[read exact buffers, ~3]** shared buffers in **[read exact ms, < 0.1 ms]**!"
-
-**🎤 SAY ALOUD:**
-> "Now I'll open Task 1's `V002__process_checks_index_and_keyset.sql` (`input 1.sql`) in a new Query Tool tab to prove zero regression on Task 1's keyset pagination query."
+**🎤 SAY ALOUD (read ALL 3 rows from Data Output!):**
+> "In **Data Output**, all 600,000 rows are cleanly populated with zero `NULL`s: `WITHIN_SLA` has `___` rows, `AT_RISK` has `___` rows, and `BREACHED` has `___` rows. Now I'll highlight the `EXPLAIN (ANALYZE, BUFFERS)` query below it and click **Execute**, wait two seconds, and run it once more for warm-cache timing."
 
 **🖱️ ACTION:**
-1. Click **Query Tool** icon (Tab 3) *(pause ~1.5 s)* → click **Open File** → open **`Downloads/pg_sql_t2/V002__process_checks_index_and_keyset.sql`** *(pause ~1.5 s)*.
+1. Drag-select the `EXPLAIN (ANALYZE, BUFFERS) ... WHERE sla_tier='BREACHED' ... LIMIT 50;` query *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
+
+**🎤 SAY ALOUD (READ EXACT `Execution Time` AND `Buffers` ON SCREEN!):**
+> "In **Data Output**: **`Index Only Scan using idx_pc_sla_breached_partial`**, **`Heap Fetches: 0`**, buffers showing `___`, and Execution Time `___` milliseconds — far below our 15-millisecond SLA."
+
+**🎤 SAY ALOUD:**
+> "Now I'll click **Query Tool** in the top toolbar to open Tab 3, click **Open File** to load Task 1's `V002__process_checks_index_and_keyset.sql` from `Downloads/pg_sql_t2`, and run Task 1's keyset pagination query twice with a two-second pause to verify zero regression."
+
+**🖱️ ACTION:**
+1. Click **Query Tool** icon (Tab 3) *(pause ~1.5 s)* → click **Open File** *(pause ~1.5 s)* → open **`Downloads/pg_sql_t2/V002__process_checks_index_and_keyset.sql`** *(pause ~1.5 s)*.
 2. Drag-select Task 1's keyset `EXPLAIN (ANALYZE, BUFFERS) SELECT ... LIMIT 25;` *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (read exact on-screen numbers!):**
-> "Task 1's keyset query runs **`Index Scan using idx_pc_tenant_created_id`** in **[read exact ms, < 1 ms]** with **[read exact buffers, ~28]** buffers — zero regression!"
+**🎤 SAY ALOUD (READ EXACT `Execution Time` AND `Buffers` ON SCREEN!):**
+> "Task 1's keyset query uses **`Index Scan using idx_pc_tenant_created_id`** with buffers `___` and Execution Time `___` milliseconds — zero regression after our migration and reindex."
 
 ---
 
-#### Step F2 — Re-Run Index Audit (`24.65 MB < 30 MB`), Export CSV & Save Clean `V003` Migration SQL
+#### Step F2 — Re-Run Index Audit (`24.65 MB < 30 MB`), Export CSV & Save COMPLETE Phases 1–4 `V003` SQL
 
 **🎤 SAY ALOUD:**
-> "Switching back to **Tab 2**, I'll scroll to lines 3–4 and click **Execute** to confirm our final non-PK index footprint after `REINDEX INDEX CONCURRENTLY`."
+> "Switching back to **Tab 2**, I'll scroll to lines 3 and 4 and click **Execute** to confirm our final secondary index footprint after `REINDEX INDEX CONCURRENTLY`."
 
 **🖱️ ACTION:**
 1. Click **Tab 2** *(pause ~1.5 s)* → scroll to Lines 3–4 → drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (reading all 4 rows in Data Output!):**
-> "In **Data Output**, `idx_pc_tenant_created_id` shrank right back from `41 MB` to **`23 MB`**, `idx_pc_sla_breached_partial` is **`848 kB`**, `idx_pc_critical_partial` shrank back to **`576 kB`**, and `idx_ci_open_p1_partial` is **`32 kB`** — **`24.65 MB` total**, strictly under Task 1's 30-megabyte cap with active scans on all four! In the Data Output toolbar, I'll click **Save results to file** to export `migration_lock_and_bloat_audit.csv` into `Downloads/pg_sql_t2`."
+**🎤 SAY ALOUD (READ EXACT SIZES & EXACT `idx_scan` COUNTS FROM SCREEN!):**
+> "In **Data Output**, `idx_pc_tenant_created_id` shrank right back from `41 MB` to **`23 MB`** (`idx_scan = ___`), `idx_pc_sla_breached_partial` is **`848 kB`** (`idx_scan = ___`), `idx_pc_critical_partial` shrank back to **`576 kB`** (`idx_scan = ___`, reset after concurrent reindex), and `idx_ci_open_p1_partial` is **`32 kB`** (`idx_scan = ___`, not queried in this migration) — **`24.65 MB` total**, strictly under Task 1's 30-megabyte cap! In the Data Output toolbar on the left, I'll click **Save results to file** to export `migration_lock_and_bloat_audit.csv` into `Downloads/pg_sql_t2`."
 
 **🖱️ ACTION:**
-1. Click **Save results to file (Download CSV)** icon in Data Output toolbar *(pause ~1.5 s)* → save as **`migration_lock_and_bloat_audit.csv`** inside **`~/Downloads/pg_sql_t2/`** *(pause ~1.5 s)*.
+1. Click **Save results to file (Download CSV)** icon *(pause ~1.5 s)* → save as **`migration_lock_and_bloat_audit.csv`** inside **`~/Downloads/pg_sql_t2/`** *(pause ~1.5 s)*.
+
+> [!CAUTION]
+> **⚠️ BLOCKING FIX #1 FROM REVIEW #1 — CHECK LINE 8 BEFORE COPYING!**
+> Scroll UP to **Line 8** (`SET lock_timeout='2s';` right BEFORE `ALTER TABLE process_checks ADD COLUMN sla_tier VARCHAR(16) DEFAULT 'WITHIN_SLA';`) — DO NOT start at Line 26!
+> Your copy MUST include **ALL 4 PHASES**:
+> - Phase 1: `SET lock_timeout='2s';` + `ALTER TABLE ... ADD COLUMN sla_tier ... DEFAULT 'WITHIN_SLA';`
+> - Phase 2: `CREATE OR REPLACE PROCEDURE backfill_sla_tier ...` + `CALL backfill_sla_tier(25000);`
+> - Phase 3: `NOT VALID` constraints + `VALIDATE` + `SET NOT NULL` + `DROP CONSTRAINT chk_pc_sla_nn`
+> - Phase 4: `CREATE INDEX CONCURRENTLY idx_pc_sla_breached_partial` + `VACUUM ANALYZE` + both `REINDEX INDEX CONCURRENTLY`!
 
 **🎤 SAY ALOUD:**
-> "Finally, I will drag-select our clean Expand-Contract migration statements in Tab 2 (from `SET lock_timeout='2s';` through `REINDEX INDEX CONCURRENTLY`), copy them into a fresh Query Tool tab, save as `V003__zero_downtime_sla_tier_migration.sql` inside `Downloads/pg_sql_t2`, and refresh `process_checks → Columns`, `Constraints`, and `Indexes` in Object Explorer."
+> "Now I will scroll to **line 8** in Tab 2 — starting right at Phase 1 (`SET lock_timeout='2s';` and `ADD COLUMN sla_tier`) — and drag-select all the way down through Phase 2 (`backfill_sla_tier` and `CALL`), Phase 3 (`NOT VALID`, `VALIDATE`, and `SET NOT NULL`), and Phase 4 (`idx_pc_sla_breached_partial`, `VACUUM ANALYZE`, and both `REINDEX INDEX CONCURRENTLY` statements), right-click and **Copy**."
 
 **🖱️ ACTION:**
-1. Drag-select from `SET lock_timeout='2s';` (Line 8) down through the second `REINDEX INDEX CONCURRENTLY` *(pause ~1.5 s)* → right-click → **Copy** *(pause ~1.5 s)*.
-2. Click **Query Tool** icon (Tab 4) *(pause ~1.5 s)* → right-click Line 1 → **Paste** *(pause ~1.5 s)* → click **Save File** icon *(pause ~1.5 s)* → save as **`V003__zero_downtime_sla_tier_migration.sql`** inside **`~/Downloads/pg_sql_t2/`** *(pause ~1.5 s)*.
-3. Right-click **`process_checks → Columns → Refresh`**, **`Constraints → Refresh`**, and **`Indexes → Refresh`** in Object Explorer *(pause ~1.5 s each)*.
+1. Scroll to **Line 8** → drag-select from **Line 8** (`SET lock_timeout='2s';` before `ADD COLUMN sla_tier`) down through **`REINDEX INDEX CONCURRENTLY idx_pc_critical_partial;`** *(pause ~1.5 s)* → right-click → **Copy** *(pause ~1.5 s)*.
+2. Click **Query Tool** icon (Tab 4) *(pause ~1.5 s)* → right-click Line 1 → **Paste** *(pause ~1.5 s)*.
+
+**🎤 SAY ALOUD (scroll Tab 4 briefly to visually confirm ALL 4 PHASES are present before saving!):**
+> "Checking Tab 4 from line 1 down: Phase 1 (`ADD COLUMN sla_tier` with default), Phase 2 (`CREATE OR REPLACE PROCEDURE backfill_sla_tier` and `CALL`), Phase 3 (two-phase constraints and `SET NOT NULL`), and Phase 4 (partial breach index, `VACUUM ANALYZE`, and both `REINDEX INDEX CONCURRENTLY` statements) are all included. Now I'll click the floppy-disk **Save File** button in the top-left toolbar to save `V003__zero_downtime_sla_tier_migration.sql` inside `Downloads/pg_sql_t2`."
+
+**🖱️ ACTION:**
+1. Click **Save File** (floppy disk) icon *(pause ~1.5 s)* → save as **`V003__zero_downtime_sla_tier_migration.sql`** inside **`~/Downloads/pg_sql_t2/`** *(pause ~1.5 s)*.
+
+**🎤 SAY ALOUD (REFRESH AND EXPAND EACH TREE NODE TO CONFIRM ON CAMERA!):**
+> "Finally, in the left **Object Explorer**, I'll refresh and expand **Columns**, **Constraints**, and **Indexes** under `process_checks` to visually confirm our schema changes."
+
+**🖱️ ACTION:**
+1. Right-click **`process_checks → Columns → Refresh`** *(pause ~1.5 s)* → expand **Columns** *(pause ~1.5 s, hover over `sla_tier`)*.
+2. Right-click **`process_checks → Constraints → Refresh`** *(pause ~1.5 s)* → expand **Constraints** *(pause ~1.5 s, hover over `chk_pc_sla_vals`)*.
+3. Right-click **`process_checks → Indexes → Refresh`** *(pause ~1.5 s)* → expand **Indexes** *(pause ~1.5 s, hover over `idx_pc_sla_breached_partial`)*.
+
+**🎤 SAY ALOUD:**
+> "Object Explorer confirms `sla_tier` appears under Columns, `chk_pc_sla_vals` appears under Constraints (with temporary `chk_pc_sla_nn` gone), and `idx_pc_sla_breached_partial` appears alongside Task 1's two indexes under Indexes."
 
 ---
 
-### SECTION G — Concise Verbal Epilogue (`18:15 – 19:45`, ≤ 4:00, ZERO typing!)
+### SECTION G — Concise Verbal Epilogue (`21:00 – 22:45`, ≤ 4:00, ZERO typing!)
 
 **🖱️ ACTION:**
 1. Click **Tab 2** so the final 4-row (`24.65 MB`) audit output in **Data Output** is visible while speaking.
 
-**🎤 SAY ALOUD:**
-> "All acceptance criteria are met and verified live: `process_checks` now has a validated `NOT NULL` `sla_tier` column with zero blocking full-table locks, every `ACCESS EXCLUSIVE` step ran in milliseconds under `lock_timeout = '2s'`, `VALIDATE CONSTRAINT` was confirmed in `pg_locks` to hold only `ShareUpdateExclusiveLock`, the new SLA-breach query runs an `Index Only Scan` with `Heap Fetches: 0` in under 0.1 milliseconds, Task 1's keyset pagination stayed under 1 millisecond with 28 buffers, total non-PK index footprint is 24.65 megabytes — under our 30-megabyte budget — and both `V003__zero_downtime_sla_tier_migration.sql` and `migration_lock_and_bloat_audit.csv` are saved in `Downloads/pg_sql_t2`.
+**🎤 SAY ALOUD (read ONLY exact values you actually observed!):**
+> "All acceptance criteria are verified live: `process_checks` now has a validated `NOT NULL` `sla_tier` column populated across all 600,000 rows (`424,000` `WITHIN_SLA`, `162,500` `AT_RISK`, `13,500` `BREACHED`), every `ACCESS EXCLUSIVE` step ran in milliseconds under `lock_timeout = '2s'`, `VALIDATE CONSTRAINT` held only `ShareUpdateExclusiveLock` in `pg_locks`, the new SLA-breach query used `Index Only Scan` with `Heap Fetches: 0`, Task 1's keyset pagination showed zero regression, total non-PK index footprint is 24.65 megabytes — under our 30-megabyte cap — and both the complete 4-phase `V003__zero_downtime_sla_tier_migration.sql` and `migration_lock_and_bloat_audit.csv` are saved in `Downloads/pg_sql_t2`.
 >
-> The four key engineering decisions were: choosing in-place Expand-Contract over a shadow-table swap because of the live FK from `check_incidents`; using PG11+ fast metadata `DEFAULT 'WITHIN_SLA'` plus a batched `PROCEDURE` committing 25,000-ID chunks to skip 424,000 default rows (70.7% less MVCC bloat); proving `ShareUpdateExclusiveLock` via two-phase `NOT VALID`/`VALIDATE` constraints before PG12+ zero-scan `SET NOT NULL`; and catching the non-HOT B-tree bloat on Task 1's index (23 MB → 41 MB) and shrinking it back online with `REINDEX INDEX CONCURRENTLY` rather than blocking `VACUUM FULL`.
+> The four key decisions were: in-place Expand-Contract over a shadow-table swap due to the live FK from `check_incidents`; PG11+ fast default plus a batched `PROCEDURE` committing 25,000-ID chunks to skip 424,000 default rows; proving `ShareUpdateExclusiveLock` via two-phase `NOT VALID`/`VALIDATE` before PG12+ zero-scan `SET NOT NULL`; and catching the non-HOT B-tree bloat on Task 1's index (`23 MB` → `41 MB`) and shrinking it back online with `REINDEX INDEX CONCURRENTLY` rather than blocking `VACUUM FULL`.
 >
-> One limitation: on a multi-hundred-million-row table, we would also pace `pg_sleep` between backfill batches to protect replica lag and consider setting `fillfactor = 85` beforehand if future backfills are frequent. Next in this chain, Task 3 will migrate `process_checks` to monthly declarative range partitions with concurrent archival. The biggest mistake novices make is assuming `VACUUM` fixes everything after a backfill — ignoring `lock_timeout`, lock-queue pileups, and B-tree index bloat that quietly blows storage budgets. Thank you."
+> One limitation: on a 100M+ row production table, we'd add brief `pg_sleep` pacing between batches to protect replica lag and tune `fillfactor`. Next in this chain, Task 3 will partition `process_checks` monthly with concurrent archival. The mistake novices make is assuming `VACUUM` shrinks bloated B-tree indexes or running bare `SET NOT NULL` without `lock_timeout`, risking outages and blown storage budgets. Thank you."
 
 **🖱️ ACTION (to finish):**
 1. Click **TaskRecorder** in the Dock *(pause ~1.5 s)* → click **Stop Recording** → wait until **Idle**.
