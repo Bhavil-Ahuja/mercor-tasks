@@ -141,7 +141,7 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 > 3. **BLOCKING FIX #3 — Read ONLY exact values on screen (look at Data Output whenever you see `___`!):** Never read memorized numbers. Specifically: read the exact `n_dead_tup` & `sz` shown; read exact `shared hit` + `read` + `Execution Time` shown; and in Step F2 remember only `idx_pc_tenant_created_id` and `idx_pc_sla_breached_partial` show active scans (`idx_pc_critical_partial` resets to `0` after `REINDEX CONCURRENTLY` and `idx_ci_open_p1_partial` wasn't queried here).
 > 4. **BLOCKING FIX #4 — Confirm EVERY check & tree refresh aloud:** State what you expect BEFORE running `pg_stat_user_tables`, confirm BOTH `REINDEX` messages explicitly, and after refreshing Object Explorer **expand** `Columns`, `Constraints`, and `Indexes` to confirm `sla_tier`, `chk_pc_sla_vals`, and `idx_pc_sla_breached_partial` appear. If a syntax error ever happens, read the exact error (e.g., *"trailing comma after `idx_scan` on line 3"*) before fixing it.
 > 5. **GROWTH FIX #1 — Empty `pgAdmin 4` + Natural Goal Summary:** Close all old Query Tool tabs before Start Recording, and summarize the Goal, constraints, and plan in your own words instead of reading it verbatim.
-> 6. **GROWTH FIX #2 — Summarize SQL blocks instead of spelling punctuation:** Explain *what* each SQL block does and *why* while typing, rather than dictating every underscore, parenthesis, and semicolon. Pause ~1.5 s after clicks; wait 2 full seconds between warm-cache Execute clicks.
+> 6. **ZERO BRAIN-SPLIT RHYTHM (`🎤 SPEAK → ⌨️ TYPE (≤ 9 s) → 🎤 SPEAK`):** Never speak one sentence while typing a different SQL line! Every SQL block is split into tiny **5–9 second chunks**: first read the short `🎤 SAY ALOUD` summary, then type the exact `⌨️ TYPE` lines cleanly (never hitting a 15 s silence and never spelling underscores, parentheses, or semicolons!). Pause ~1.5 s after clicks; wait 2 full seconds between warm-cache Execute clicks.
 
 ---
 
@@ -187,31 +187,39 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step B2 — Open Working Tab 2 & Baseline Table Health, Index Size & Update Scope (Lines 1–6)
 
-**🎤 SAY ALOUD:**
+**🎤 SAY ALOUD (BEFORE typing Line 1):**
 > "In the top toolbar I'll click **Query Tool** to open a clean working tab. On line 1, I'll query `pg_stat_user_tables` to baseline live tuples, dead tuples, and heap size on `process_checks`, then click the triangle **Execute script** button in the top-left Query Tool toolbar."
 
-**🖱️ ACTION:**
-1. Click **Query Tool** icon (Tab 2 opens; *pause ~1.5 s*) → click Line 1 *(pause ~1.5 s)* → type Line 1:
+**⌨️ TYPE & RUN (Line 1 — ~8 s):**
+1. Click **Query Tool** icon (Tab 2 opens; *pause ~1.5 s*) → click Line 1 *(pause ~1.5 s)* → type:
    ```sql
    SELECT n_live_tup, n_dead_tup, pg_size_pretty(pg_relation_size(relid)) sz FROM pg_stat_user_tables WHERE relname='process_checks';
    ```
 2. Click **Execute script** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (read EXACT values from Data Output!):**
-> "In **Data Output**, `process_checks` shows `___` live tuples, `___` dead tuples, and a `___` heap. Pressing **Enter** twice to line 3, I'll write a two-line `pg_stat_user_indexes` audit to confirm Task 1's 23.6-megabyte non-PK index baseline."
+**🎤 SAY ALOUD (read EXACT values, then preview Lines 3–4):**
+> "In **Data Output**, `process_checks` shows `___` live tuples, `___` dead tuples, and a `___` heap. Next, pressing **Enter** twice to line 3, I'll select the index name, pretty size, and scan count from `pg_stat_user_indexes` to confirm Task 1's 23.6-megabyte non-PK baseline."
 
-**🖱️ ACTION:**
-1. Click end of Line 1 *(pause ~1.5 s)* → press **Enter** twice → type Lines 3–4 *(careful: NO trailing comma after `idx_scan`!)*:
+**⌨️ TYPE (Line 3 — ~6 s, NO trailing comma after `idx_scan`!):**
+1. Click end of Line 1 *(pause ~1.5 s)* → press **Enter** twice → type Line 3:
    ```sql
    SELECT indexrelname, pg_size_pretty(pg_relation_size(indexrelid)) sz, idx_scan
+   ```
+
+**🎤 SAY ALOUD (pause at Enter, preview Line 4):**
+> "Pressing **Enter** to line 4, I'll filter out `tenants` and primary keys so we only see non-PK indexes on `process_checks` and `check_incidents`, then highlight lines 3 and 4 and click **Execute**."
+
+**⌨️ TYPE & RUN (Line 4 — ~6 s):**
+1. Press **Enter** → type Line 4:
+   ```sql
    FROM pg_stat_user_indexes WHERE relname<>'tenants' AND indexrelname NOT LIKE '%pkey';
    ```
 2. Drag-select **Lines 3–4** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (read EXACT values from Data Output!):**
-> "Data Output matches Task 1's audit CSV: `idx_pc_tenant_created_id` is `___`, `idx_pc_critical_partial` is `___`, and `idx_ci_open_p1_partial` is `___` — 23.6 megabytes total, leaving 6.4 megabytes under our 30-megabyte cap. Pressing **Enter** twice to line 6, I'll count how many rows actually deviate from `'WITHIN_SLA'` so we know how many updates a fast default saves."
+**🎤 SAY ALOUD (read EXACT values, then preview Line 6):**
+> "Data Output matches Task 1's audit CSV: `idx_pc_tenant_created_id` is `___`, `idx_pc_critical_partial` is `___`, and `idx_ci_open_p1_partial` is `___` — 23.6 megabytes total, leaving 6.4 megabytes under our 30-megabyte cap. Pressing **Enter** twice to line 6, I'll count how many rows deviate from `'WITHIN_SLA'` — where status is not `OK` or duration is at least 250 milliseconds — to see how many updates a fast default saves."
 
-**🖱️ ACTION:**
+**⌨️ TYPE & RUN (Line 6 — ~7 s):**
 1. Click end of Line 4 *(pause ~1.5 s)* → press **Enter** twice → type Line 6:
    ```sql
    SELECT COUNT(*) FILTER (WHERE status<>'OK' OR duration_ms>=250) AS to_update, COUNT(*) AS total FROM process_checks;
@@ -227,10 +235,10 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step C1 — Phase 1: Add `sla_tier` with `lock_timeout = '2s'` and Fast Default (Lines 8–9)
 
-**🎤 SAY ALOUD (summarize what the block does while typing — no punctuation dictation!):**
-> "Starting Phase 1 on line 8, I'll set a 2-second `lock_timeout` so DDL fails fast instead of causing a lock-queue pileup, then add the `sla_tier` column with `DEFAULT 'WITHIN_SLA'` — an instant metadata-only operation in PostgreSQL 11+ with zero table rewrite. I'll highlight lines 8 and 9 and click **Execute**."
+**🎤 SAY ALOUD (BEFORE typing Lines 8–9):**
+> "Starting Phase 1 on line 8, I'll set a 2-second `lock_timeout` so DDL fails fast instead of causing a lock-queue pileup, then on line 9 add `sla_tier` with `DEFAULT 'WITHIN_SLA'` — an instant metadata-only operation in PostgreSQL 11+ with zero table rewrite. Then I'll highlight lines 8 and 9 and click **Execute**."
 
-**🖱️ ACTION:**
+**⌨️ TYPE & RUN (Lines 8–9 — ~7 s):**
 1. Click end of Line 6 *(pause ~1.5 s)* → press **Enter** twice → type Lines 8–9:
    ```sql
    SET lock_timeout='2s';
@@ -238,27 +246,43 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Drag-select **Lines 8–9** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD (read the actual execution time from the bottom status bar!):**
+**🎤 SAY ALOUD (read actual execution time from bottom status bar!):**
 > "Finished in `___` milliseconds — well under our 2-second lock limit with no heap rewrite."
 
 ---
 
-#### Step C2 — Phase 2: Create & Call Batched `PROCEDURE backfill_sla_tier` (Lines 11–24)
+#### Step C2 — Phase 2: Create & Call Batched `PROCEDURE backfill_sla_tier` (Split into 3 Tiny Chunks!)
 
-**🎤 SAY ALOUD (summarize each part naturally while typing — zero long silences!):**
-> "Now Phase 2: I'm using a `PL/pgSQL` `PROCEDURE` instead of a `DO` block because a procedure can `COMMIT` after each 25,000-ID batch, releasing row locks and limiting transaction bloat. On line 11, I'll define `backfill_sla_tier`, fetch the maximum `id`, and loop in chunks of `p_batch`. Inside each iteration, we update only the 176,000 non-default rows where `status` is not `OK` or `duration_ms` is at least 250 — marking `CRITICAL` or `>= 1500 ms` as `BREACHED` and the rest as `AT_RISK` — then `COMMIT` and advance `v_id`."
+**🎤 SAY ALOUD (Chunk 1 — BEFORE typing Lines 11–14):**
+> "Now Phase 2: I'm using a `PL/pgSQL` `PROCEDURE` instead of a `DO` block because a procedure can `COMMIT` after each 25,000-ID batch, releasing row locks and limiting transaction bloat. On line 11, I'll define `backfill_sla_tier`, declare our loop pointer `v_id` and `v_max`, and read the maximum ID from `process_checks`."
 
-**🖱️ ACTION:**
-1. Click end of Line 9 *(pause ~1.5 s)* → press **Enter** twice → type Lines 11–22 while narrating:
+**⌨️ TYPE CHUNK 1 (Lines 11–14 — ~8 s):**
+1. Click end of Line 9 *(pause ~1.5 s)* → press **Enter** twice → type Lines 11–14:
    ```sql
    CREATE OR REPLACE PROCEDURE backfill_sla_tier(p_batch INT) LANGUAGE plpgsql AS $$
    DECLARE v_id BIGINT := 1; v_max BIGINT;
    BEGIN
      SELECT MAX(id) INTO v_max FROM process_checks;
+   ```
+
+**🎤 SAY ALOUD (Chunk 2 — PAUSE & preview Lines 15–18):**
+> "Next, I'll open the `WHILE` loop and write the chunked `UPDATE`: setting `sla_tier` to `BREACHED` when `status` is `CRITICAL` or `duration_ms` is at least 1500, and `AT_RISK` otherwise — restricted to the current ID batch and only the 176,000 non-default rows."
+
+**⌨️ TYPE CHUNK 2 (Lines 15–18 — ~9 s):**
+1. Press **Enter** → type Lines 15–18:
+   ```sql
      WHILE v_id <= v_max LOOP
        UPDATE process_checks
        SET sla_tier = CASE WHEN status='CRITICAL' OR duration_ms>=1500 THEN 'BREACHED' ELSE 'AT_RISK' END
        WHERE id BETWEEN v_id AND v_id + p_batch - 1 AND (status<>'OK' OR duration_ms>=250);
+   ```
+
+**🎤 SAY ALOUD (Chunk 3 — PAUSE & preview Lines 19–22):**
+> "Now I'll add `COMMIT` inside the loop to release row locks after each batch, advance `v_id` by `p_batch`, close the loop and procedure, then highlight lines 11 through 22 and click **Execute**."
+
+**⌨️ TYPE CHUNK 3 & RUN (Lines 19–22 — ~5 s):**
+1. Press **Enter** → type Lines 19–22:
+   ```sql
        COMMIT;
        v_id := v_id + p_batch;
      END LOOP;
@@ -266,10 +290,10 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
    ```
 2. Drag-select **Lines 11–22** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
-**🎤 SAY ALOUD:**
-> "The procedure compiled cleanly. Two lines below on line 24, I'll call `backfill_sla_tier(25000)` to run all 24 committed chunks, highlight line 24, and click **Execute**."
+**🎤 SAY ALOUD (BEFORE typing Line 24):**
+> "The procedure compiled cleanly. Two lines below on line 24, I'll call `backfill_sla_tier(25000)` to run all 24 committed batches, highlight line 24, and click **Execute**."
 
-**🖱️ ACTION:**
+**⌨️ TYPE & RUN (Line 24 — ~3 s):**
 1. Press **Enter** twice → type `CALL backfill_sla_tier(25000);` → drag-select Line 24 *(pause ~1.5 s)* → click **Execute** *(wait ~1.5 s after completion)*.
 
 **🎤 SAY ALOUD (read actual timing, then check bloat on Line 1!):**
@@ -279,7 +303,7 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 1. Scroll to Line 1 → drag-select **Line 1** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (READ THE EXACT NUMBERS SHOWN ON SCREEN — NEVER SAY 176,000 IF SCREEN SHOWS 0!):**
-> "In **Data Output**, heap size grew from `92 MB` to `___` (proving the 176,000 non-HOT row updates landed on new heap pages, still far less than doubling the table to ~184 MB), `n_live_tup` is `___`, and `n_dead_tup` currently shows `___` *(note: if `0`, explain that stats flush asynchronously or autovacuum already began sweeping; if `176,000`, note those 176,000 dead tuples need non-blocking `VACUUM ANALYZE`)*."
+> "In **Data Output**, heap size grew from `92 MB` to `___` (proving the 176,000 non-HOT row updates landed on new heap pages, still far less than doubling the table to ~184 MB), `n_live_tup` is `___`, and `n_dead_tup` currently shows `___` *(if `0`, note stats flush asynchronously or autovacuum already began sweeping; if `176,000`, note those dead tuples will be cleared by non-blocking `VACUUM ANALYZE`)*."
 
 ---
 
@@ -287,14 +311,22 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step D1 — Add `NOT VALID` Constraints Under `lock_timeout = '2s'` (Lines 26–28)
 
-**🎤 SAY ALOUD (summarize while typing):**
-> "Scrolling to the bottom of Tab 2 for Phase 3: I'll enforce a 2-second `lock_timeout` and add two `NOT VALID` check constraints — `chk_pc_sla_nn` checking `sla_tier IS NOT NULL` to unlock PostgreSQL 12+ zero-scan `SET NOT NULL` later, and `chk_pc_sla_vals` restricting values to `BREACHED`, `AT_RISK`, and `WITHIN_SLA`. Because both are `NOT VALID`, the `ACCESS EXCLUSIVE` lock is metadata-only and completes in milliseconds."
+**🎤 SAY ALOUD (Chunk 1 — BEFORE typing Lines 26–27):**
+> "Scrolling to the bottom for Phase 3: I'll set our 2-second `lock_timeout` and add our first `NOT VALID` check constraint `chk_pc_sla_nn` checking `sla_tier IS NOT NULL`, which lets PostgreSQL 12+ skip the table scan during `SET NOT NULL` later."
 
-**🖱️ ACTION:**
-1. Scroll to bottom → press **Enter** twice → type Lines 26–28:
+**⌨️ TYPE CHUNK 1 (Lines 26–27 — ~7 s):**
+1. Scroll to bottom → press **Enter** twice → type Lines 26–27:
    ```sql
    SET lock_timeout='2s';
    ALTER TABLE process_checks ADD CONSTRAINT chk_pc_sla_nn CHECK (sla_tier IS NOT NULL) NOT VALID;
+   ```
+
+**🎤 SAY ALOUD (Chunk 2 — PAUSE & preview Line 28):**
+> "Next on line 28, I'll add `chk_pc_sla_vals` as `NOT VALID` restricting values to `BREACHED`, `AT_RISK`, and `WITHIN_SLA` — metadata-only under 2 milliseconds — then highlight lines 26 through 28 and click **Execute**."
+
+**⌨️ TYPE CHUNK 2 & RUN (Line 28 — ~7 s):**
+1. Press **Enter** → type Line 28:
+   ```sql
    ALTER TABLE process_checks ADD CONSTRAINT chk_pc_sla_vals CHECK (sla_tier IN ('BREACHED','AT_RISK','WITHIN_SLA')) NOT VALID;
    ```
 2. Drag-select **Lines 26–28** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
@@ -303,11 +335,11 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step D2 — Prove Live `ShareUpdateExclusiveLock` in `pg_locks` During `VALIDATE CONSTRAINT`
 
-**🎤 SAY ALOUD (summarize while typing):**
-> "Next, I'll prove live in `pg_locks` that `VALIDATE CONSTRAINT` never blocks reads or writes. Two lines below, I'll open a `BEGIN` transaction, validate `chk_pc_sla_nn`, inspect `pg_locks` for my backend PID on `process_checks`, and put `COMMIT` on the last line — running only the first three lines first so we see the exact lock held before committing."
+**🎤 SAY ALOUD (BEFORE typing the 4-line `pg_locks` block):**
+> "Next, I'll prove live in `pg_locks` that `VALIDATE CONSTRAINT` never blocks reads or writes. Two lines below, I'll open a `BEGIN` block, validate `chk_pc_sla_nn`, query `pg_locks` for my backend PID on `process_checks`, and add `COMMIT` on line 4 — executing only the first three lines first so we inspect the active lock before committing."
 
-**🖱️ ACTION:**
-1. Press **Enter** twice → type these 4 lines:
+**⌨️ TYPE & RUN (4 lines — ~9 s):**
+1. Press **Enter** twice → type:
    ```sql
    BEGIN;
    ALTER TABLE process_checks VALIDATE CONSTRAINT chk_pc_sla_nn;
@@ -317,7 +349,7 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 2. Drag-select **ONLY the first 3 lines (`BEGIN;` through `SELECT mode...;`)** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (hovering over `ShareUpdateExclusiveLock` in Data Output):**
-> "Data Output proves it: the ONLY lock held during the 600,000-row validation scan is **`ShareUpdateExclusiveLock`** (`granted = true`) — zero `AccessExclusiveLock`, so reads and writes stay online. Now I'll highlight `COMMIT;` and click **Execute** to finish the transaction."
+> "Data Output proves it: the ONLY lock held during the 600,000-row validation scan is **`ShareUpdateExclusiveLock`** (`granted = true`) — zero `AccessExclusiveLock`, so reads and writes stay online. Now I'll highlight `COMMIT;` and click **Execute** to close the transaction."
 
 **🖱️ ACTION:**
 1. Drag-select **only `COMMIT;`** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
@@ -326,14 +358,22 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step D3 — Validate Enum Values + PG12+ Zero-Scan `SET NOT NULL` Promotion
 
-**🎤 SAY ALOUD (summarize while typing):**
-> "Two lines below, I'll validate `chk_pc_sla_vals` under the same non-blocking lock, re-assert `lock_timeout = '2s'`, promote `sla_tier` to `NOT NULL` — which skips the full-table scan in PostgreSQL 12+ because `chk_pc_sla_nn` is already validated — and drop the redundant `chk_pc_sla_nn` constraint."
+**🎤 SAY ALOUD (Chunk 1 — BEFORE typing Lines 1–2):**
+> "Two lines below, I'll validate `chk_pc_sla_vals` under the same non-blocking lock, and re-assert our 2-second `lock_timeout`."
 
-**🖱️ ACTION:**
+**⌨️ TYPE CHUNK 1 (2 lines — ~5 s):**
 1. Press **Enter** twice → type:
    ```sql
    ALTER TABLE process_checks VALIDATE CONSTRAINT chk_pc_sla_vals;
    SET lock_timeout='2s';
+   ```
+
+**🎤 SAY ALOUD (Chunk 2 — PAUSE & preview Lines 3–4):**
+> "Now I'll promote `sla_tier` to `NOT NULL` — which skips the table scan completely in PostgreSQL 12+ because `chk_pc_sla_nn` is already validated — drop the redundant `chk_pc_sla_nn` constraint, highlight all four lines, and click **Execute**."
+
+**⌨️ TYPE CHUNK 2 & RUN (2 lines — ~6 s):**
+1. Press **Enter** → type:
+   ```sql
    ALTER TABLE process_checks ALTER COLUMN sla_tier SET NOT NULL;
    ALTER TABLE process_checks DROP CONSTRAINT chk_pc_sla_nn;
    ```
@@ -348,14 +388,22 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step E1 — Create Partial Breach Index (`CONCURRENTLY`) + Non-Blocking `VACUUM ANALYZE`
 
-**🎤 SAY ALOUD (summarize while typing — zero silence!):**
-> "Instead of the draft PR's full `sla_tier` index (~24 megabytes), only 2.25 percent of rows are `BREACHED`. Two lines below, I'll create a tiny partial covering index `idx_pc_sla_breached_partial` on `(created_at DESC, id DESC)` with `INCLUDE (tenant_id, process_name, duration_ms)` filtered to `WHERE sla_tier='BREACHED'` using `CONCURRENTLY` outside any transaction, followed by non-blocking `VACUUM ANALYZE process_checks` — never `VACUUM FULL`, which takes `ACCESS EXCLUSIVE`."
+**🎤 SAY ALOUD (Chunk 1 — BEFORE typing Lines 1–2):**
+> "Instead of the draft PR's full `sla_tier` index (~24 megabytes), only 2.25 percent of rows are `BREACHED`. Two lines below, I'll define a partial covering index `idx_pc_sla_breached_partial` using `CONCURRENTLY` on `created_at DESC, id DESC`."
 
-**🖱️ ACTION:**
+**⌨️ TYPE CHUNK 1 (2 lines — ~6 s):**
 1. Press **Enter** twice → type:
    ```sql
    CREATE INDEX CONCURRENTLY idx_pc_sla_breached_partial
    ON process_checks (created_at DESC, id DESC)
+   ```
+
+**🎤 SAY ALOUD (Chunk 2 — PAUSE & preview Line 3 + `VACUUM ANALYZE`):**
+> "Pressing **Enter**, I'll add `INCLUDE (tenant_id, process_name, duration_ms)` so dashboard queries get an Index Only Scan, filtered strictly to `WHERE sla_tier = 'BREACHED'`, plus non-blocking `VACUUM ANALYZE process_checks` below it — never `VACUUM FULL`, which takes `ACCESS EXCLUSIVE`. I'll run each statement individually outside any transaction."
+
+**⌨️ TYPE CHUNK 2 & RUN (2 lines — ~6 s):**
+1. Press **Enter** → type:
+   ```sql
    INCLUDE (tenant_id, process_name, duration_ms) WHERE sla_tier='BREACHED';
 
    VACUUM ANALYZE process_checks;
@@ -368,7 +416,7 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 #### Step E2 — Check Table Health & Catch Second-Order B-Tree Bloat on Task 1's Index
 
 **🎤 SAY ALOUD (state expectation BEFORE running Line 1!):**
-> "Scrolling to the top of Tab 2, I'll re-run line 1 (`pg_stat_user_tables`) — I expect `n_dead_tup` to be near zero after `VACUUM ANALYZE` while heap size remains `120 MB` — and then run lines 3 and 4 (`pg_stat_user_indexes`) to check our 30-megabyte secondary-index cap."
+> "Scrolling to the top of Tab 2, I'll re-run line 1 (`pg_stat_user_tables`) — I expect `n_dead_tup` to be near zero after `VACUUM ANALYZE` while heap size remains `120 MB` — and then run lines 3 and 4 (`pg_stat_user_indexes`) to verify our 30-megabyte secondary-index cap."
 
 **🖱️ ACTION:**
 1. Scroll to top → drag-select **Line 1** *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
@@ -382,7 +430,7 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 **🎤 SAY ALOUD (hovering over `idx_pc_tenant_created_id` = `41 MB` — read exact sizes!):**
 > "Look at **Data Output** — even though `VACUUM ANALYZE` cleaned heap tuples, our 176,000 non-HOT updates bloated Task 1's `idx_pc_tenant_created_id` from `23 MB` to `___` (`41 MB`) and doubled `idx_pc_critical_partial` to `___` (`1,136 kB`), pushing total non-PK indexes to ~43 megabytes — breaking Task 1's 30-megabyte cap! Because `VACUUM` doesn't shrink bloated B-trees and bare `REINDEX` blocks writes, I'll scroll to the bottom and run **`REINDEX INDEX CONCURRENTLY`** on each bloated index one at a time."
 
-**🖱️ ACTION:**
+**⌨️ TYPE & RUN (2 lines — ~6 s):**
 1. Scroll to bottom of Tab 2 → press **Enter** twice → type:
    ```sql
    REINDEX INDEX CONCURRENTLY idx_pc_tenant_created_id;
@@ -405,26 +453,27 @@ validation, minimal MVCC bloat, and preserving the <30 MB index cap and <15 ms k
 
 #### Step F1 — Verify `sla_tier` Row Counts, `< 1 ms` SLA Breach Scan & Task 1 Keyset Regression
 
-**🎤 SAY ALOUD (summarize while typing — BOTH queries run on camera!):**
-> "Two lines below, I will verify the final `sla_tier` row distribution across all 600,000 rows, and then run `EXPLAIN (ANALYZE, BUFFERS)` on our new `BREACHED` SLA dashboard query."
+**🎤 SAY ALOUD (Chunk 1 — BEFORE typing the `sla_tier` count query):**
+> "Two lines below, I'll run a `GROUP BY` count on `sla_tier` to confirm all 600,000 rows are populated with zero `NULL`s."
 
-**🖱️ ACTION:**
-1. Press **Enter** twice → type BOTH queries:
+**⌨️ TYPE & RUN CHUNK 1 (1 line — ~5 s):**
+1. Press **Enter** twice → type and highlight ONLY this line → click **Execute** *(pause ~1.5 s)*:
    ```sql
    SELECT sla_tier, COUNT(*) FROM process_checks GROUP BY 1 ORDER BY 2 DESC;
+   ```
 
+**🎤 SAY ALOUD (read ALL 3 rows from Data Output, then preview the `EXPLAIN` query!):**
+> "In **Data Output**, all 600,000 rows are cleanly populated: `WITHIN_SLA` has `___` rows, `AT_RISK` has `___` rows, and `BREACHED` has `___` rows. Below that, I'll run `EXPLAIN (ANALYZE, BUFFERS)` on our new `BREACHED` SLA dashboard query twice with a two-second pause to verify an Index Only Scan with zero heap fetches."
+
+**⌨️ TYPE & RUN CHUNK 2 (4 lines — ~9 s):**
+1. Press **Enter** twice → type:
+   ```sql
    EXPLAIN (ANALYZE, BUFFERS)
    SELECT id, tenant_id, process_name, duration_ms, created_at FROM process_checks
    WHERE sla_tier='BREACHED' AND created_at >= TIMESTAMPTZ '2026-10-29 00:00:00+00'
    ORDER BY created_at DESC, id DESC LIMIT 50;
    ```
-2. Drag-select **ONLY** `SELECT sla_tier, COUNT(*) ...;` *(pause ~1.5 s)* → click **Execute** *(pause ~1.5 s)*.
-
-**🎤 SAY ALOUD (read ALL 3 rows from Data Output!):**
-> "In **Data Output**, all 600,000 rows are cleanly populated with zero `NULL`s: `WITHIN_SLA` has `___` rows, `AT_RISK` has `___` rows, and `BREACHED` has `___` rows. Now I'll highlight the `EXPLAIN (ANALYZE, BUFFERS)` query below it and click **Execute**, wait two seconds, and run it once more for warm-cache timing."
-
-**🖱️ ACTION:**
-1. Drag-select the `EXPLAIN (ANALYZE, BUFFERS) ... WHERE sla_tier='BREACHED' ... LIMIT 50;` query *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
+2. Drag-select that query *(pause ~1.5 s)* → click **Execute** → **WAIT 2 FULL SECONDS** → click **Execute** *(pause ~1.5 s)*.
 
 **🎤 SAY ALOUD (READ EXACT `Execution Time` AND `Buffers` ON SCREEN!):**
 > "In **Data Output**: **`Index Only Scan using idx_pc_sla_breached_partial`**, **`Heap Fetches: 0`**, buffers showing `___`, and Execution Time `___` milliseconds — far below our 15-millisecond SLA."
