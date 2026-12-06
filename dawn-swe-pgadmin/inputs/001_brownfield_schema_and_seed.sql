@@ -2,12 +2,11 @@
 -- Input 1: Brownfield PostgreSQL Schema & Deterministic Seed (600k+ rows)
 -- Database: process_monitor_db (Process Monitoring Platform — Brownfield)
 -- ============================================================================
--- Realistic brownfield state:
---   * 50 tenants (Tenant 1 = ENTERPRISE owning 45% of all process checks)
---   * 600,000 process_checks rows (94% OK, 4.5% WARNING, 1.5% CRITICAL = 9,000)
---   * 120,000 check_incidents rows (~2.7% open, ~190 open P1 incidents)
---   * 3 legacy anti-pattern / redundant indexes on process_checks
---   * Missing FK/partial index support on check_incidents
+-- Schema & seed data:
+--   * 50 tenants (tenants)
+--   * 600,000 telemetry rows (process_checks)
+--   * 120,000 incident rows (check_incidents)
+--   * Existing secondary indexes on process_checks
 -- ============================================================================
 
 DROP TABLE IF EXISTS check_incidents;
@@ -57,9 +56,7 @@ SELECT
     END
 FROM generate_series(1, 50) AS gs;
 
--- 2. Seed 600,000 process_checks rows with realistic enterprise & status skew
---    Timestamps deterministically scattered across 180 days up to 2026-11-28 UTC
---    (low physical correlation on created_at, mimicking a real brownfield heap).
+-- 2. Seed 600,000 process_checks rows across 180 days up to 2026-11-28 UTC
 INSERT INTO process_checks (
     tenant_id,
     process_name,
@@ -102,7 +99,7 @@ SELECT
         - (((gs::bigint * 104729) % 15552000) * INTERVAL '1 second')
 FROM generate_series(1, 600000) AS gs;
 
--- 3. Seed 120,000 check_incidents (~2.7% open, ~190 open P1 rows)
+-- 3. Seed 120,000 check_incidents rows
 INSERT INTO check_incidents (
     check_id,
     severity,
@@ -130,7 +127,7 @@ SELECT
     END
 FROM generate_series(1, 120000) AS gs;
 
--- 4. Legacy brownfield anti-pattern indexes (bloating writes & storage)
+-- 4. Existing secondary indexes on process_checks
 CREATE INDEX idx_pc_created_at_only  ON process_checks (created_at);
 CREATE INDEX idx_pc_status_low_card  ON process_checks (status);
 CREATE INDEX idx_pc_tenant_redundant ON process_checks (tenant_id);
