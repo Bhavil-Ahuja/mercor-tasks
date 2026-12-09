@@ -1,0 +1,24 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: fulfillment-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_password
+      MYSQL_DATABASE: fulfillment_db
+      MYSQL_USER: ops_admin
+      MYSQL_PASSWORD: dev_password
+    ports:
+      - "3306:3306"
+    command:
+      - --performance-schema=ON
+      - --innodb-buffer-pool-size=256M
+      - --cte-max-recursion-depth=200000
+      - --local-infile=0
+    volumes:
+      - ./inputs/001_fulfillment_schema_and_seed.sql:/docker-entrypoint-initdb.d/001_fulfillment_schema_and_seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uops_admin", "-pdev_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 30

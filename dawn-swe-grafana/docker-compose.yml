@@ -6,7 +6,7 @@ services:
     volumes:
       - ./exporter/exporter.py:/app/exporter.py:ro
     ports:
-      - "8000:8000"
+      - "8005:8000"
 
   prometheus:
     image: prom/prometheus:v2.55.1
@@ -17,7 +17,7 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "9090:9090"
+      - "9095:9090"
     depends_on:
       - metrics-exporter
 
@@ -33,6 +33,6 @@ services:
     volumes:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     ports:
-      - "3000:3000"
+      - "3030:3000"
     depends_on:
       - prometheus
