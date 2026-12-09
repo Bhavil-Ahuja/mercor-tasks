@@ -96,24 +96,21 @@ Use this exact prompt in Gemini before recording if you need to document or rege
 ## Part 3: MySQL Workbench Installation, First-Time Setup & Pre-Recording Checklist
 
 ### A. One-Time Installation on Your Mac (Apple Silicon)
-1. Install **MySQL Workbench** via Homebrew in Terminal (free, official Oracle macOS build, zero AI assistants):
+1. Install **MySQL Workbench 26.10.0** via Homebrew in Terminal (free, official Oracle macOS build, zero AI assistants):
    ```bash
    brew install --cask mysqlworkbench
    ```
-2. Launch **MySQL Workbench** once from `/Applications/MySQL Workbench.app` (if macOS asks "Are you sure you want to open it?", click **Open**).
-3. Create your saved local server connection (click the **`+`** button next to **MySQL Connections** on the Welcome Home screen):
-   - **Connection Name:** `Local Fulfillment MySQL` (neutral — no Dawn/Mercor!)
-   - **Connection Method:** `Standard (TCP/IP)`
-   - **Hostname:** `127.0.0.1`
-   - **Port:** `3306`
-   - **Username:** `ops_admin`
-   - **Password:** Click **Store in Keychain...** → enter `dev_password` → click **OK**
+2. Launch **MySQL Workbench** once from `/Applications/MySQL Workbench.app` (click **Open** if macOS prompts on first launch).
+3. Create your saved local server connection (click **`+`** to open **Database Connection Configuration**):
+   - **Caption:** `Local Fulfillment MySQL` (neutral — no Dawn/Mercor!)
+   - **Description:** `Local MySQL 8.4 fulfillment database`
+   - **Connection Method:** `mysql` (standard TCP/IP)
+   - **User Name:** `ops_admin`
+   - **Host Name or IP Address:** `127.0.0.1` | **Port:** `3306`
    - **Default Schema:** `fulfillment_db`
-   - Click **Test Connection** → verify `"Successfully made the MySQL connection"` → click **OK**.
-4. Verify clean editor settings in **MySQL Workbench → Settings (Cmd+,)**:
-   - Under **SQL Editor → Query Editor**: confirm default syntax highlighting is on and no external AI plugins exist (MySQL Workbench has zero AI assistants).
-   - Under **SQL Editor**: uncheck **Safe Updates** (optional — our queries are `SELECT` / `ALTER TABLE` / `ANALYZE TABLE`, so it won't block, and leaving defaults is fine).
-   - **Close any test connection tabs** and return to the **MySQL Workbench Welcome Home screen** (zero open SQL tabs!) before recording.
+   - Under **Authentication → Factor 1 (`password`)**: click **Store Password** → enter `dev_password`
+   - Click **Test Connection** (bottom-left) → verify green success → click **OK** (bottom-right).
+4. **Before recording:** Close any open connection/SQL tabs (`File → Close Connection`) so MySQL Workbench sits on its clean **Home screen** with zero open SQL tabs.
 
 ### B. Pre-Recording Hygiene & Desktop Variety Checklist
 - [ ] **Task Variety Change:** Toggle at least ONE macOS visual element compared to Task 4 (e.g., switch Light ↔ Dark mode, change Desktop wallpaper, or switch Dock Left ↔ Right) and record it in Studio's **Display** card.
@@ -133,10 +130,10 @@ Use this exact prompt in Gemini before recording if you need to document or rege
 
 ---
 
-## Part 4: Self-Sufficient Real-Time Recording Script (Target: 24–28 min | Typing: ~23%)
+## Part 4: Self-Sufficient Real-Time Recording Script (MySQL Workbench 26.10.0 | Target: 24–28 min | Typing: ~26%)
 
 > [!IMPORTANT]
-> **How to read the script in real time:**
+> **How to read the script in real time (MySQL Workbench 26.10.0 UI):**
 > - Everything you must click, type, highlight, wait for, or verify is written directly inside `🎤 SAY ALOUD & DO` — there are **zero** separate hidden action lists.
 > - Every `⌨️ TYPE` block sits directly beneath the spoken sentence explaining what it does and why. Pause briefly to type the short block cleanly, then resume speaking.
 > - Replace every `___` blank with the exact live number shown on your screen — never guess or say a mismatched value.
@@ -147,17 +144,17 @@ Use this exact prompt in Gemini before recording if you need to document or rege
 
 #### 1.1 Opening Summary (Goal Doc visible side-by-side with TaskRecorder at `00:00`)
 🎤 **SAY ALOUD & DO:**
-> Today I am optimizing a slow production MySQL 8.4 InnoDB order fulfillment database in MySQL Workbench. Our dispatch and tracking APIs miss our 25-millisecond p99 SLA, and we have a legacy schema plus four slow queries in `mysql_t5`. I will audit InnoDB table and index footprints plus shadowed redundant indexes, profile all four queries with `EXPLAIN ANALYZE` and Visual Explain, apply non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, rewrite all four queries, and export the final SQL migration and post-optimization InnoDB footprint CSV.
+> Today I am optimizing a slow production MySQL 8.4 InnoDB order fulfillment database in MySQL Workbench. Our dispatch and tracking APIs miss our 25-millisecond p99 SLA, and we have a legacy schema plus four slow queries in `mysql_t5`. I will audit InnoDB table and index footprints plus shadowed redundant indexes, profile all four queries with `Explain Analyze` and `Visual Explain Analyze`, apply non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, rewrite all four queries, and export the final SQL migration and post-optimization InnoDB footprint CSV.
 
 #### 1.2 Open MySQL Workbench & Connect to `fulfillment_db`
 🎤 **SAY ALOUD & DO:**
 > I am clicking the MySQL Workbench icon in the macOS Dock to bring the clean Home screen into focus.
 > *(Pause 1.5 seconds.)*
 > On the MySQL Workbench Home screen, I am clicking the `Local Fulfillment MySQL` connection card to open a fresh SQL session as `ops_admin`.
-> *(Pause 2 seconds while the empty Query 1 tab opens.)*
-> In the left Navigator Schemas panel, I am expanding `fulfillment_db` and clicking the triangle next to `Tables` to verify our three tables—`order_items`, `orders`, and `shipments`—are loaded.
+> *(Pause 2 seconds while the empty `Untitled.sql` tab opens.)*
+> In the left `SCHEMAS` sidebar, `fulfillment_db` is expanded; I am clicking the triangle next to `Tables` to verify our three production tables—`order_items`, `orders`, and `shipments`—are loaded.
 > *(Pause 1.5 seconds.)*
-> All three tables appear in the left tree, and we have a clean empty `Query 1` tab in the center pane.
+> All three tables appear in the left `SCHEMAS` tree, and we have a clean empty `Untitled.sql` tab in the center editor.
 
 ---
 
@@ -165,9 +162,9 @@ Use this exact prompt in Gemini before recording if you need to document or rege
 
 #### 2.1 Audit InnoDB Data vs. Secondary Index Footprint
 🎤 **SAY ALOUD & DO:**
-> First, I will inspect InnoDB storage ratios in `information_schema.TABLES`. Because InnoDB clusters table rows by primary key, every secondary index leaf automatically appends the full `CHAR(36)` UUID primary key, inflating secondary indexes past the table size. In the center `Query 1` editor, I am clicking line 1 and typing a query using `ROUND` on `data_length` and `index_length` divided by `1024 * 1024` to convert bytes into megabytes.
+> First, I will inspect InnoDB storage ratios in `information_schema.TABLES`. Because InnoDB clusters table rows by primary key, every secondary index leaf automatically appends the full `CHAR(36)` UUID primary key, inflating secondary indexes past the table size. In the center `Untitled.sql` editor, I am clicking line 1 and typing a query using `ROUND` on `data_length` and `index_length` divided by `1024 * 1024` to convert bytes into megabytes.
 
-⌨️ **TYPE** *(in Query 1 editor, lines 1–9)*:
+⌨️ **TYPE** *(in `Untitled.sql`, lines 1–9)*:
 ```sql
 SELECT
     table_name,
@@ -181,15 +178,15 @@ ORDER BY total_mb DESC;
 ```
 
 🎤 **SAY ALOUD & DO:**
-> I am clicking the yellow lightning bolt Execute button in the top `Query 1` toolbar.
+> I am clicking the blue `Run` button in the top-right toolbar.
 > *(Pause 1.5 seconds.)*
-> In the bottom Result Grid, `order_items` has ___ megabytes of data and ___ megabytes of indexes, `orders` has ___ megabytes of data and ___ megabytes of indexes—more than double the table data on both—and `shipments` sits at ___ megabytes of data and ___ megabytes of indexes.
+> In the bottom `Result #1` grid, `order_items` has ___ megabytes of data and ___ megabytes of indexes, `orders` has ___ megabytes of data and ___ megabytes of indexes—more than double the table data on both—and `shipments` sits at ___ megabytes of data and ___ megabytes of indexes.
 
 #### 2.2 Check Shadowed Redundant Indexes via `sys.schema_redundant_indexes`
 🎤 **SAY ALOUD & DO:**
-> Next, I will query MySQL's `sys.schema_redundant_indexes` view to spot indexes shadowed by a wider composite index sharing the same leftmost prefix, wasting InnoDB Buffer Pool pages and write throughput. I am clicking after line 9 in the center `Query 1` editor, pressing Enter twice to move to line 11, and typing the redundant index check.
+> Next, I will query MySQL's `sys.schema_redundant_indexes` view to spot indexes shadowed by a wider composite index sharing the same leftmost prefix, wasting InnoDB Buffer Pool pages and write throughput. I am clicking after line 9 in the center `Untitled.sql` editor, pressing Enter twice to move to line 11, and typing the redundant index check.
 
-⌨️ **TYPE** *(in Query 1 editor, lines 11–14)*:
+⌨️ **TYPE** *(in `Untitled.sql`, lines 11–14)*:
 ```sql
 SELECT table_name, redundant_index_name, redundant_index_columns,
        dominant_index_name, dominant_index_columns
@@ -198,77 +195,47 @@ WHERE table_schema = 'fulfillment_db';
 ```
 
 🎤 **SAY ALOUD & DO:**
-> I am placing my cursor on line 11 in the center `Query 1` editor and clicking the Execute Current Statement icon in the top `Query 1` toolbar.
+> With my cursor on line 11 in the center `Untitled.sql` editor, I am clicking the dropdown arrow on the right edge of the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
-> The bottom Result Grid reveals two shadowed indexes: `idx_items_order_id` on `order_items` is shadowed by `idx_items_order_sku`, and `idx_orders_customer` on `orders` is shadowed by `idx_orders_customer_dup`. Both are safe to drop online.
+> The bottom Result grid reveals two shadowed indexes: `idx_items_order_id` on `order_items` is shadowed by `idx_items_order_sku`, and `idx_orders_customer` on `orders` is shadowed by `idx_orders_customer_dup`. Both are safe to drop online.
 
 ---
 
-### Stage 3: Baseline `EXPLAIN ANALYZE` & Visual Explain Triage (05:30 – 11:30)
+### Stage 3: Baseline `Explain Analyze` & `Visual Explain Analyze` Triage (05:30 – 11:00)
 
 #### 3.1 Load `fulfillment_slow_queries.sql`
 🎤 **SAY ALOUD & DO:**
-> Now I am clicking `File` in the top macOS menu bar and clicking `Open SQL Script...`.
+> Now I am clicking `File` in the top macOS menu bar and clicking `Open...`.
 > *(Pause 1.5 seconds.)*
-> In the file dialog, I am clicking `Downloads` in the left sidebar, double-clicking `mysql_t5`, clicking `fulfillment_slow_queries.sql`, and clicking `Open` in the bottom-right corner.
+> In the macOS file dialog, I am clicking `Downloads` in the left sidebar, double-clicking `mysql_t5`, clicking `fulfillment_slow_queries.sql`, and clicking `Open` in the bottom-right corner.
 > *(Pause 1.5 seconds.)*
-> The four production queries are now open in the `fulfillment_slow_queries` tab in the top editor tab bar. I will profile each one with `EXPLAIN ANALYZE`, which executes the plan and reports live millisecond timings and actual row counts.
+> The four production queries are now open in the `fulfillment_slow_queries.sql` tab in the top editor tab bar. MySQL Workbench gives us built-in `Explain Analyze` and `Visual Explain Analyze` right inside the top-right `Run` dropdown so we can inspect live timings and row counts without modifying our input file.
 
 #### 3.2 Profile Query 1 (Warehouse Dispatch Queue)
 🎤 **SAY ALOUD & DO:**
-> Query 1 filters `orders` by `warehouse_id = 4`, `status = 'PACKING'`, and `DATE(created_at) = '2026-11-15'`, then sorts by `priority_score DESC, created_at ASC`. Wrapping `created_at` inside `DATE()` prevents a B-tree range seek, and `idx_orders_status_warehouse` leads with low-cardinality `status`. I am clicking right before `SELECT` in Query 1, typing `EXPLAIN ANALYZE `, and clicking Execute Current Statement in the top SQL toolbar.
-
-⌨️ **TYPE** *(prepend to Query 1)*:
-```sql
-EXPLAIN ANALYZE 
-```
-
-🎤 **SAY ALOUD & DO:**
+> Query 1 filters `orders` by `warehouse_id = 4`, `status = 'PACKING'`, and `DATE(created_at) = '2026-11-15'`, then sorts by `priority_score DESC, created_at ASC`. Wrapping `created_at` inside `DATE()` prevents a B-tree range seek, and `idx_orders_status_warehouse` leads with low-cardinality `status`. I am clicking inside Query 1 in the center editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Explain Analyze`.
 > *(Pause 1.5 seconds.)*
-> Double-clicking the `EXPLAIN` cell in the bottom Result Grid shows an index lookup on `idx_orders_status_warehouse` scanning ___ rows, filtering `cast(orders.created_at as date)` down to ___ rows, and running an in-memory Sort in ___ milliseconds (cost ___), missing our 25-millisecond SLA.
+> Reading the bottom `Explain Analyze` result shows an index lookup on `idx_orders_status_warehouse` scanning ___ rows, filtering `cast(orders.created_at as date)` down to ___ rows, and running an in-memory Sort in ___ milliseconds (cost ___), missing our 25-millisecond SLA.
 
-#### 3.3 Profile Query 2 (Shipment Tracking Lookup — Implicit Type Conversion + Visual Explain)
+#### 3.3 Profile Query 2 (Shipment Tracking Lookup — Implicit Type Conversion + Visual Explain Analyze)
 🎤 **SAY ALOUD & DO:**
-> Query 2 joins `shipments` to `orders` where `s.tracking_number = 900084512`. First, I am clicking inside Query 2 and clicking the Explain Current Statement magnifying-glass icon in the top SQL toolbar to inspect Visual Explain.
+> Query 2 joins `shipments` to `orders` where `s.tracking_number = 900084512`. I am clicking inside Query 2 in the center editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Visual Explain Analyze` so we see both the graphical plan and live execution timings together.
 > *(Pause 1.5 seconds.)*
-> Look at the bottom Visual Explain pane: `shipments` renders as a bright red **Full Table Scan** with cost ___ even though `idx_shipments_tracking` exists! Because `tracking_number` is `VARCHAR(32)` and `900084512` is an unquoted integer, MySQL implicitly casts every `VARCHAR` row to `DOUBLE`, completely disabling B-tree lookup. Let us confirm the live latency by clicking before `SELECT` in Query 2, typing `EXPLAIN ANALYZE `, and clicking Execute Current Statement in the top SQL toolbar.
-
-⌨️ **TYPE** *(prepend to Query 2)*:
-```sql
-EXPLAIN ANALYZE 
-```
-
-🎤 **SAY ALOUD & DO:**
-> *(Pause 1.5 seconds.)*
-> The bottom `EXPLAIN ANALYZE` output confirms `Table scan on s` scanning all ___ rows in ___ milliseconds to return 1 row. No new index is needed on `shipments`—quoting `'900084512'` restores instant index lookup.
+> Look at the bottom `Visual Explain Analyze` diagram: `shipments` renders as a red **Full Table Scan** scanning all ___ rows in ___ milliseconds (cost ___) even though `idx_shipments_tracking` exists! Because `tracking_number` is `VARCHAR(32)` and `900084512` is an unquoted integer, MySQL implicitly casts every `VARCHAR` row to `DOUBLE`, completely disabling B-tree lookup. No new index is needed on `shipments`—quoting `'900084512'` restores instant index lookup.
 
 #### 3.4 Profile Query 3 (Warehouse Daily Fulfillment Revenue Summary)
 🎤 **SAY ALOUD & DO:**
-> Scrolling down in the center `fulfillment_slow_queries` editor to Query 3, I am clicking before `SELECT`, typing `EXPLAIN ANALYZE `, and clicking Execute Current Statement in the top SQL toolbar.
-
-⌨️ **TYPE** *(prepend to Query 3)*:
-```sql
-EXPLAIN ANALYZE 
-```
-
-🎤 **SAY ALOUD & DO:**
+> Scrolling down in the center `fulfillment_slow_queries.sql` editor, I am clicking inside Query 3, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Explain Analyze`.
 > *(Pause 1.5 seconds.)*
 > In the bottom pane, MySQL scans ___ `orders` rows via `idx_orders_status_warehouse`, filters to ___ rows, and runs ___ nested loops into `order_items` via the redundant `idx_items_order_id`, doing clustered table lookups for `quantity` and `unit_price_cents` (cost ___, runtime ___ milliseconds). An ESR index `orders(warehouse_id, status, created_at)`—which automatically carries `order_id` in InnoDB leaves—paired with one consolidated covering index `order_items(order_id, sku_code, quantity, unit_price_cents)` turns both sides into covering index scans with zero clustered lookups.
 
 #### 3.5 Profile Query 4 (Deep Offset Pagination) & Fetch Cursor Boundary
 🎤 **SAY ALOUD & DO:**
-> At the bottom of the `fulfillment_slow_queries` editor, Query 4 paginates page 301 using `LIMIT 50 OFFSET 7500`. I am clicking before `SELECT` in Query 4, typing `EXPLAIN ANALYZE `, and clicking Execute Current Statement in the top SQL toolbar.
-
-⌨️ **TYPE** *(prepend to Query 4)*:
-```sql
-EXPLAIN ANALYZE 
-```
-
-🎤 **SAY ALOUD & DO:**
+> At the bottom of the `fulfillment_slow_queries.sql` editor, Query 4 paginates page 301 using `LIMIT 50 OFFSET 7500`. I am clicking inside Query 4, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Explain Analyze`.
 > *(Pause 1.5 seconds.)*
-> The bottom `EXPLAIN ANALYZE` output shows MySQL scanning ___ rows, sorting ___ rows in memory, and discarding 7,500 rows in ___ milliseconds. Let us fetch the exact row-7500 cursor boundary so we can prove 100 percent identical row parity. I am clicking the `Query 1` header in the top editor tab bar, clicking after line 14, pressing Enter twice to move to line 16, and typing our cursor lookup.
+> The bottom `Explain Analyze` output shows MySQL scanning ___ rows, sorting ___ rows in memory, and discarding 7,500 rows in ___ milliseconds. Let us fetch the exact row-7500 cursor boundary so we can prove 100 percent identical row parity. I am clicking the `Untitled.sql` header in the top editor tab bar, clicking after line 14, pressing Enter twice to move to line 16, and typing our cursor lookup.
 
-⌨️ **TYPE** *(in Query 1 editor, lines 16–20)*:
+⌨️ **TYPE** *(in `Untitled.sql`, lines 16–20)*:
 ```sql
 SELECT created_at, order_id
 FROM orders
@@ -278,17 +245,17 @@ LIMIT 1 OFFSET 7499;
 ```
 
 🎤 **SAY ALOUD & DO:**
-> I am clicking Execute Current Statement in the top `Query 1` toolbar.
+> With my cursor on line 16 in `Untitled.sql`, I am clicking the dropdown arrow on the blue `Run` button in the top-right toolbar and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
-> The bottom Result Grid gives our exact cursor boundary: `created_at` equal to `2026-11-05 15:15:00` and `order_id` equal to `607A1240-6432-4852-aA14-000029AAE6DB`.
+> The bottom Result grid gives our exact cursor boundary: `created_at` equal to `2026-11-05 15:15:00` and `order_id` equal to `607A1240-6432-4852-aA14-000029AAE6DB`.
 
 ---
 
-### Stage 4: Online DDL Migration & Optimized Queries in Dedicated Tab (11:30 – 19:30)
+### Stage 4: Online DDL Migration & Optimized Queries in Dedicated Tab (11:00 – 19:00)
 
 #### 4.1 Open a Clean Deliverable Tab & Execute Non-Blocking Online DDL
 🎤 **SAY ALOUD & DO:**
-> To ensure our final saved migration file is complete and free of scratch queries, I am clicking the Create a New SQL Tab icon in the top-left MySQL Workbench toolbar.
+> To ensure our final saved migration file is complete and free of scratch queries, I am clicking the plus (`+`) button next to the blue `Run` button in the top-right toolbar to open a brand-new empty SQL tab.
 > *(Pause 1.5 seconds.)*
 > On `orders`, I will combine dropping `idx_orders_customer`, dropping mis-ordered `idx_orders_status_warehouse`, and adding one unified ESR index `idx_orders_wh_status_created (warehouse_id, status, created_at)` using `ALGORITHM=INPLACE, LOCK=NONE` so MySQL fails fast rather than taking a blocking table-copy lock. One index serves Q1 range filtering, Q3 covering aggregation via InnoDB's appended `order_id` PK, and Q4 reverse keyset scans. On `order_items`, instead of adding a competing index beside `idx_items_order_sku`, I will drop both `idx_items_order_id` and `idx_items_order_sku` and create one leftmost-prefix covering index `idx_items_order_sku_covering (order_id, sku_code, quantity, unit_price_cents)` with `ALGORITHM=INPLACE, LOCK=NONE`, shrinking `index_mb` while preserving SKU lookups and forcing double covering joins. Finally, `ANALYZE TABLE` refreshes persistent InnoDB statistics. I am clicking line 1 of the new SQL tab and typing the DDL block.
 
@@ -315,18 +282,16 @@ ANALYZE TABLE orders, order_items, shipments;
 ```
 
 🎤 **SAY ALOUD & DO:**
-> I am drag-selecting lines 2 through 19 in the center SQL tab and clicking the yellow lightning bolt Execute button in the top SQL toolbar.
+> I am clicking the blue `Run` button in the top-right toolbar to execute the entire online DDL block and `ANALYZE TABLE`.
 > *(Pause 3 seconds while the online DDL and statistics refresh complete.)*
-> In the bottom Action Output panel, both `ALGORITHM=INPLACE, LOCK=NONE` alterations succeeded with green checkmarks and zero locks, and `ANALYZE TABLE` returned `OK` for all three tables.
+> In the bottom `Output` and Result tabs, both `ALGORITHM=INPLACE, LOCK=NONE` alterations succeeded cleanly with zero lock errors, and `ANALYZE TABLE` returned `OK` for all three tables.
 
-#### 4.2 Copy-Edit All 4 Production Queries & Verify with Visual Explain
+#### 4.2 Copy-Edit All 4 Production Queries & Verify Live with `Visual Explain Analyze`
 🎤 **SAY ALOUD & DO:**
-> Now I will append all four optimized production queries into our clean deliverable tab via copy-edit. I am clicking the `fulfillment_slow_queries` tab in the top editor tab bar, drag-selecting Queries 1 through 4, and pressing Command+C.
+> Now I will append all four optimized production queries into our clean deliverable tab via copy-edit. I am clicking the `fulfillment_slow_queries.sql` tab in the top editor tab bar, drag-selecting Queries 1 through 4, and pressing Command+C.
 > *(Pause 1.5 seconds.)*
 > Clicking back onto our clean deliverable SQL tab in the top editor tab bar, I am clicking after line 19, pressing Enter twice to move to line 21, and pressing Command+V.
 > *(Pause 1.5 seconds.)*
-> First, I will delete the four temporary `EXPLAIN ANALYZE ` prefixes so the saved script contains clean runnable SQL.
-> *(Delete the four `EXPLAIN ANALYZE ` prefixes cleanly.)*
 > In **Query 1**, I am replacing `AND DATE(created_at) = '2026-11-15'` with a sargable half-open timestamp range so MySQL seeks straight into `idx_orders_wh_status_created`.
 
 ⌨️ **TYPE** *(replace `AND DATE(created_at) = '2026-11-15'` in Query 1)*:
@@ -351,49 +316,49 @@ ANALYZE TABLE orders, order_items, shipments;
 ```
 
 🎤 **SAY ALOUD & DO:**
-> Let us verify all four optimized queries live with Visual Explain without modifying our clean SQL tab. I am clicking inside **Query 1** and clicking Explain Current Statement in the top SQL toolbar.
+> Let us verify all four optimized queries live using the top-right `Run` dropdown without adding any scratch code to our clean SQL tab. First, I am clicking inside **Query 1**, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Explain Analyze`.
 > *(Pause 1.5 seconds.)*
-> Visual Explain in the bottom pane shows a green **Index Range Scan** on `idx_orders_wh_status_created`, dropping query cost to ___!
-> Next, I am clicking inside **Query 2** and clicking Explain Current Statement in the top SQL toolbar.
+> Query 1 now uses `Index range scan` on `idx_orders_wh_status_created`, dropping runtime to ___ milliseconds and cost to ___!
+> Next, I am clicking inside **Query 2**, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Visual Explain Analyze`.
 > *(Pause 1.5 seconds.)*
-> The red Full Table Scan is gone—replaced by a green **Non-Unique Key Lookup** on `idx_shipments_tracking` and primary-key lookup on `orders`, dropping cost from `16,320` to ___!
-> Clicking inside **Query 3** and clicking Explain Current Statement in the top SQL toolbar shows green index scans on both `orders` and `order_items` via `idx_orders_wh_status_created` and `idx_items_order_sku_covering`, slashing cost from `21,138` to ___!
+> Look at `Visual Explain Analyze` in the bottom pane: the red Full Table Scan is completely gone—replaced by a green index lookup on `idx_shipments_tracking` and primary-key lookup on `orders` in ___ milliseconds (cost ___ vs. `16,320` before)!
+> Clicking inside **Query 3**, opening the top-right `Run` dropdown, and clicking `Explain Analyze` confirms a double covering index join—`Covering index range scan` on `orders` using `idx_orders_wh_status_created` plus `Covering index lookup` on `order_items` using `idx_items_order_sku_covering` (cost ___ vs. `21,138` before)!
 > *(Pause 1.5 seconds.)*
-> Clicking inside **Query 4** and clicking Explain Current Statement in the top SQL toolbar confirms a green **Index Range Scan** on `idx_orders_wh_status_created` with zero filesort! Now I am clicking Execute Current Statement in the top SQL toolbar to verify Query 4's actual output rows.
+> Clicking inside **Query 4**, opening the top-right `Run` dropdown, and clicking `Explain Analyze` confirms `Index range scan (reverse)` on `idx_orders_wh_status_created` reading only 50 rows with zero filesort in ___ milliseconds! Now I am opening the top-right `Run` dropdown and clicking `Run Current Statement` to verify Query 4's actual output rows.
 > *(Pause 1.5 seconds.)*
-> The bottom Result Grid returns 50 rows starting with `91ADEEC9-C58B-4E86-aBA1-000244F49393` at `2026-11-05 15:07:00`, confirming exact page-301 parity.
+> The bottom Result grid returns 50 rows starting with `91ADEEC9-C58B-4E86-aBA1-000244F49393` at `2026-11-05 15:07:00`, confirming exact page-301 parity.
 
 ---
 
-### Stage 5: Save Script, Visual Schema Confirm & Export Audit CSV (19:30 – 24:30)
+### Stage 5: Save Script, Visual Schema Confirm & Export Audit CSV (19:00 – 24:00)
 
 #### 5.1 Save `V001__fulfillment_innodb_optimization.sql` (`final output 1.sql`)
 🎤 **SAY ALOUD & DO:**
-> Checking our clean deliverable tab top to bottom: both `ALGORITHM=INPLACE, LOCK=NONE` `ALTER TABLE` statements, `ANALYZE TABLE`, and all four optimized production queries are intact with zero scratch code. I am clicking `File` in the top macOS menu bar and clicking `Save Script As...`.
+> Checking our clean deliverable tab top to bottom: both `ALGORITHM=INPLACE, LOCK=NONE` `ALTER TABLE` statements, `ANALYZE TABLE`, and all four optimized production queries are intact with zero scratch code. I am clicking `File` in the top macOS menu bar and clicking `Save As...`.
 > *(Pause 1.5 seconds.)*
-> In the Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `V001__fulfillment_innodb_optimization.sql`, and clicking `Save` in the bottom-right corner.
+> In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `V001__fulfillment_innodb_optimization.sql`, and clicking `Save` in the bottom-right corner.
 > *(Pause 1.5 seconds.)*
-> The top editor tab header now displays `V001__fulfillment_innodb_optimization`, confirming the complete file is saved.
+> The top editor tab header now displays `V001__fulfillment_innodb_optimization.sql`, confirming the complete file is saved.
 
-#### 5.2 Visually Confirm Updated Indexes in Left Navigator Tree
+#### 5.2 Visually Confirm Updated Indexes in Left `SCHEMAS` Sidebar
 🎤 **SAY ALOUD & DO:**
-> Now I am clicking the circular Refresh icon in the top-right corner of the left Schemas panel to visually confirm our live schema catalog.
+> Now I am right-clicking `fulfillment_db` in the left `SCHEMAS` sidebar and clicking `Refresh` to reload our live schema catalog.
 > *(Pause 1.5 seconds.)*
-> Expanding `orders` → `Indexes` in the left Schemas tree confirms `idx_orders_wh_status_created` is active and `idx_orders_customer` plus `idx_orders_status_warehouse` are gone.
+> Expanding `Tables` → `orders` → `Indexes` in the left `SCHEMAS` sidebar confirms `idx_orders_wh_status_created` is active while `idx_orders_customer` and `idx_orders_status_warehouse` are gone.
 > *(Pause 1.5 seconds.)*
-> Expanding `order_items` → `Indexes` in the left Schemas tree confirms `idx_items_order_sku_covering` is active and both `idx_items_order_id` and `idx_items_order_sku` are gone.
+> Expanding `order_items` → `Indexes` in the left `SCHEMAS` sidebar confirms `idx_items_order_sku_covering` is active and both `idx_items_order_id` and `idx_items_order_sku` have been removed.
 
 #### 5.3 Re-Run InnoDB Footprint & Redundant Index Checks and Export CSV (`final output 2.csv`)
 🎤 **SAY ALOUD & DO:**
-> Finally, I am clicking the `Query 1` header in the top editor tab bar to re-run our exact baseline audit queries and verify our post-optimization gains apples-to-apples. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Query 1` editor and clicking Execute Current Statement in the top `Query 1` toolbar.
+> Finally, I am clicking the `Untitled.sql` header in the top editor tab bar to re-run our exact baseline audit queries apples-to-apples. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
-> The bottom Result Grid returns `0` rows—proving zero shadowed redundant indexes remain in `fulfillment_db`.
-> Next, I am placing my cursor on line 1 (`information_schema.TABLES`) in the center `Query 1` editor and clicking Execute Current Statement in the top `Query 1` toolbar.
+> The bottom Result grid returns `0` rows—proving zero shadowed redundant indexes remain in `fulfillment_db`.
+> Next, I am placing my cursor on line 1 (`information_schema.TABLES`) in the center `Untitled.sql` editor, opening the top-right `Run` dropdown, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
-> Look at the bottom Result Grid: `orders` index space dropped from `41.22` down to ___ megabytes, `order_items` index space plunged from `47.27` down to ___ megabytes (over a 60 percent reduction), and `shipments` stays clean at ___ megabytes.
-> Now I am clicking the Export recordset to an external file icon in the bottom Result Grid toolbar.
+> Look at the bottom Result grid: `orders` index space dropped from `41.22` down to ___ megabytes, `order_items` index space plunged from `47.27` down to ___ megabytes (over a 60 percent reduction), and `shipments` stays clean at ___ megabytes.
+> Now I am clicking the three-dots (`⋯`) action menu icon in the very bottom-right corner of the Result grid toolbar, clicking `Export Result Set`, and selecting `CSV File`.
 > *(Pause 1.5 seconds.)*
-> In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, confirming CSV format, typing `innodb_index_audit_results.csv`, and clicking `Save` in the bottom-right corner.
+> In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `innodb_index_audit_results.csv`, and clicking `Save` in the bottom-right corner.
 > *(Pause 1.5 seconds.)*
 > Both verified deliverables—`V001__fulfillment_innodb_optimization.sql` and `innodb_index_audit_results.csv`—are saved cleanly in `mysql_t5`, every query passes our 25-millisecond SLA, and zero redundant indexes remain. I am ready to stop the recording.
 
