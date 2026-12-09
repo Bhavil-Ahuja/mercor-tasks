@@ -348,15 +348,19 @@ ANALYZE TABLE orders, order_items, shipments;
 > *(Pause 1.5 seconds.)*
 > Expanding `order_items` → `Indexes` in the left `SCHEMAS` sidebar confirms `idx_items_order_sku_covering` is active and both `idx_items_order_id` and `idx_items_order_sku` have been removed.
 
-#### 5.3 Re-Run InnoDB Footprint & Redundant Index Checks and Save Verification Script (`final output 2.sql`)
+#### 5.3 Re-Run InnoDB Footprint & Redundant Index Checks as Text and Save Verification Script (`final output 2.sql`)
 🎤 **SAY ALOUD & DO:**
-> Finally, I am clicking the `Untitled.sql` header in the top editor tab bar to re-run our exact baseline audit queries apples-to-apples and save our reusable verification runbook. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
+> Finally, I am clicking the `Untitled.sql` header in the top editor tab bar to re-run our exact baseline audit queries apples-to-apples and capture the live post-optimization output inside our reusable verification script. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
 > The bottom Result grid returns `0` rows—proving zero shadowed redundant indexes remain in `fulfillment_db`.
-> Next, I am placing my cursor on line 1 (`information_schema.TABLES`) in the center `Untitled.sql` editor, opening the top-right `Run` dropdown, and clicking `Run Current Statement`.
+> Next, I am placing my cursor on line 1 (`information_schema.TABLES`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run (Results as Text)` so MySQL Workbench renders the post-optimization storage table in clean ASCII text format.
 > *(Pause 1.5 seconds.)*
-> Look at the bottom Result grid: `orders` index space dropped from `41.22` down to ___ megabytes, `order_items` index space plunged from `47.27` down to ___ megabytes (over a 60 percent reduction), and `shipments` stays clean at ___ megabytes.
-> Now I am clicking `File` in the top macOS menu bar and clicking `Save As...` to save our reusable InnoDB audit and cursor-verification script.
+> Look at the bottom `Output` pane: `orders` index space dropped from `41.22` down to ___ megabytes, `order_items` index space plunged from `47.27` down to ___ megabytes (over a 60 percent reduction), and `shipments` stays clean at ___ megabytes.
+> I am clicking the Copy icon in the top-right corner of the bottom `Output` result box to copy the formatted text table cleanly.
+> *(Pause 1.5 seconds.)*
+> Clicking after line 20 in the center `Untitled.sql` editor, I am pressing Enter twice, typing an opening SQL block comment `/* Post-Optimization InnoDB Storage Audit`, pressing Enter, pressing Command+V to paste our live ASCII audit table, pressing Enter, and closing the comment with `*/`.
+> *(Paste the copied ASCII table inside the `/* ... */` block.)*
+> Now I am clicking `File` in the top macOS menu bar and clicking `Save As...` to save our reusable verification script with the captured live results embedded.
 > *(Pause 1.5 seconds.)*
 > In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `V002__innodb_audit_and_verification_queries.sql`, and clicking `Save` in the bottom-right corner.
 > *(Pause 1.5 seconds.)*
