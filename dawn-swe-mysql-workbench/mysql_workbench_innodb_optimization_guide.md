@@ -32,7 +32,7 @@ dawn-swe-mysql-workbench/
 ## Part 1: Mercor Studio Idea Cards (Paraphrase Naturally in Your Own Words)
 
 ### Describe idea*
-> Audit and remediate severe read latency and secondary index bloat in a live brownfield MySQL 8.4 InnoDB order fulfillment database (`fulfillment_db`: 120,000 orders, 240,000 order items, and 120,000 shipments) exclusively inside **MySQL Workbench**. Starting from an existing legacy schema script and four slow production dispatch and tracking queries, inspect InnoDB storage ratios in `information_schema.TABLES` and shadowed indexes in `sys.schema_redundant_indexes`, profile all four queries with `EXPLAIN ANALYZE` and Visual Explain, diagnose non-sargable date wrapping, silent `VARCHAR`-to-`DOUBLE` implicit type conversion, clustered-index lookup overhead, and deep `OFFSET` sorting, execute non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, and export a verified migration SQL file plus a post-optimization InnoDB index audit CSV.
+> Audit and remediate severe read latency and secondary index bloat in a live brownfield MySQL 8.4 InnoDB order fulfillment database (`fulfillment_db`: 120,000 orders, 240,000 order items, and 120,000 shipments) exclusively inside **MySQL Workbench**. Starting from an existing legacy schema script and four slow production dispatch and tracking queries, inspect InnoDB storage ratios in `information_schema.TABLES` and shadowed indexes in `sys.schema_redundant_indexes`, profile all four queries with `EXPLAIN ANALYZE` and Visual Explain, diagnose non-sargable date wrapping, silent `VARCHAR`-to-`DOUBLE` implicit type conversion, clustered-index lookup overhead, and deep `OFFSET` sorting, execute non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, and export a verified migration SQL file (`V001__fulfillment_innodb_optimization.sql`) plus a reusable InnoDB audit and verification SQL script (`V002__innodb_audit_and_verification_queries.sql`).
 
 ### Describe Apps*
 > **MySQL Workbench** (solo application, connected to a local Docker MySQL 8.4 LTS InnoDB instance on `127.0.0.1:3306`; zero AI assistants). Used across the full lookup, diagnostic profiling (`EXPLAIN ANALYZE` and Visual Explain), online DDL modification, and deliverable export lifecycle.
@@ -71,7 +71,7 @@ dawn-swe-mysql-workbench/
 > Author and execute a consolidated `ALGORITHM=INPLACE, LOCK=NONE` online DDL migration plus `ANALYZE TABLE` in a dedicated clean SQL tab (`Tab 2`), rewrite all four queries with sargable ranges, typed literals, covering scans, and explicit keyset pagination, and verify latency drops and exact row parity live.
 
 ### Workflow 4*
-> Visually confirm updated indexes in the left Navigator Schemas tree, run the post-optimization InnoDB index audit query, export the CSV report (`innodb_index_audit_results.csv`), and save the complete clean migration + optimized query script (`V001__fulfillment_innodb_optimization.sql`).
+> Visually confirm updated indexes in the left `SCHEMAS` sidebar, re-run the post-optimization InnoDB storage footprint and zero-redundant-index verification queries live, and save both deliverables via `File → Save As...` (`V001__fulfillment_innodb_optimization.sql` and `V002__innodb_audit_and_verification_queries.sql`).
 
 ### Your input files*
 - `input 1.sql` (`001_fulfillment_schema_and_seed.sql`) — Brownfield MySQL 8.4 InnoDB schema & 120k/240k/120k seed (pre-loaded into Docker)
@@ -79,7 +79,7 @@ dawn-swe-mysql-workbench/
 
 ### Your final output files*
 - `final output 1.sql` (`V001__fulfillment_innodb_optimization.sql`) — Complete online DDL migration (`ALGORITHM=INPLACE, LOCK=NONE`) + all 4 optimized production queries
-- `final output 2.csv` (`innodb_index_audit_results.csv`) — Post-optimization InnoDB table data/index footprint verification CSV (`table_name`, `table_rows`, `data_mb`, `index_mb`, `total_mb`)
+- `final output 2.sql` (`V002__innodb_audit_and_verification_queries.sql`) — Reusable InnoDB storage footprint (`information_schema.TABLES`), shadowed redundant index (`sys.schema_redundant_indexes`), and keyset cursor verification SQL script
 
 ---
 
@@ -123,7 +123,7 @@ Use this exact prompt in Gemini before recording if you need to document or rege
     **`Fulfillment MySQL Performance & Online DDL Brief`**
   - Position Chrome Window 1 **side-by-side with TaskRecorder** so the Goal Doc is completely visible from frame **`00:00`**.
   - Paste the Goal text below into that Google Doc AND into TaskRecorder's Task Description box (**100% exact match!**):
-    > Audit and optimize slow production dispatch and tracking queries in MySQL Workbench against a live MySQL 8.4 InnoDB fulfillment database (`fulfillment_db`) using the existing schema (`001_fulfillment_schema_and_seed.sql`) and slow query workload (`fulfillment_slow_queries.sql`). Diagnose InnoDB secondary index bloat, shadowed redundant indexes, non-sargable date filters, implicit string-to-number type conversions, clustered-index lookup overhead, and deep offset sorting using `EXPLAIN ANALYZE` and Visual Explain. Execute non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, verify query latency improvements and result parity live, and export the remediated SQL migration (`V001__fulfillment_innodb_optimization.sql`) and post-optimization InnoDB index audit (`innodb_index_audit_results.csv`).
+    > Audit and optimize slow production dispatch and tracking queries in MySQL Workbench against a live MySQL 8.4 InnoDB fulfillment database (`fulfillment_db`) using the existing schema (`001_fulfillment_schema_and_seed.sql`) and slow query workload (`fulfillment_slow_queries.sql`). Diagnose InnoDB secondary index bloat, shadowed redundant indexes, non-sargable date filters, implicit string-to-number type conversions, clustered-index lookup overhead, and deep offset sorting using `Explain Analyze` and `Visual Explain Analyze`. Execute non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, verify query latency improvements and result parity live, and save the remediated SQL migration (`V001__fulfillment_innodb_optimization.sql`) and reusable InnoDB verification script (`V002__innodb_audit_and_verification_queries.sql`).
 - [ ] **MySQL Workbench Window:** Open in its own separate clean window (behind or ready to bring forward cleanly; **not** full-screen; sitting on the **Welcome Home screen** with zero pre-opened SQL tabs!).
 - [ ] **Clean Isolated Local Folder:** `/Users/blackbox/Downloads/mysql_t5/` contains **ONLY** `001_fulfillment_schema_and_seed.sql` and `fulfillment_slow_queries.sql` (zero old outputs).
 - [ ] **Click Pacing Reminder:** Pause **~1.5 seconds** after EVERY click before your next click, key press, or scroll! Wait **2 full seconds** between repeat executions. Never stay silent for `>= 15 s`.
@@ -144,7 +144,7 @@ Use this exact prompt in Gemini before recording if you need to document or rege
 
 #### 1.1 Opening Summary (Goal Doc visible side-by-side with TaskRecorder at `00:00`)
 🎤 **SAY ALOUD & DO:**
-> Today I am optimizing a slow production MySQL 8.4 InnoDB order fulfillment database in MySQL Workbench. Our dispatch and tracking APIs miss our 25-millisecond p99 SLA, and we have a legacy schema plus four slow queries in `mysql_t5`. I will audit InnoDB table and index footprints plus shadowed redundant indexes, profile all four queries with `Explain Analyze` and `Visual Explain Analyze`, apply non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, rewrite all four queries, and export the final SQL migration and post-optimization InnoDB footprint CSV.
+> Today I am optimizing a slow production MySQL 8.4 InnoDB order fulfillment database in MySQL Workbench. Our dispatch and tracking APIs miss our 25-millisecond p99 SLA, and we have a legacy schema plus four slow queries in `mysql_t5`. I will audit InnoDB table and index footprints plus shadowed redundant indexes, profile all four queries with `Explain Analyze` and `Visual Explain Analyze`, apply non-blocking `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, rewrite all four queries, and save the final SQL migration and reusable InnoDB verification script.
 
 #### 1.2 Open MySQL Workbench & Connect to `fulfillment_db`
 🎤 **SAY ALOUD & DO:**
@@ -348,19 +348,19 @@ ANALYZE TABLE orders, order_items, shipments;
 > *(Pause 1.5 seconds.)*
 > Expanding `order_items` → `Indexes` in the left `SCHEMAS` sidebar confirms `idx_items_order_sku_covering` is active and both `idx_items_order_id` and `idx_items_order_sku` have been removed.
 
-#### 5.3 Re-Run InnoDB Footprint & Redundant Index Checks and Export CSV (`final output 2.csv`)
+#### 5.3 Re-Run InnoDB Footprint & Redundant Index Checks and Save Verification Script (`final output 2.sql`)
 🎤 **SAY ALOUD & DO:**
-> Finally, I am clicking the `Untitled.sql` header in the top editor tab bar to re-run our exact baseline audit queries apples-to-apples. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
+> Finally, I am clicking the `Untitled.sql` header in the top editor tab bar to re-run our exact baseline audit queries apples-to-apples and save our reusable verification runbook. First, I am placing my cursor on line 11 (`sys.schema_redundant_indexes`) in the center `Untitled.sql` editor, clicking the dropdown arrow on the blue `Run` button in the top-right toolbar, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
 > The bottom Result grid returns `0` rows—proving zero shadowed redundant indexes remain in `fulfillment_db`.
 > Next, I am placing my cursor on line 1 (`information_schema.TABLES`) in the center `Untitled.sql` editor, opening the top-right `Run` dropdown, and clicking `Run Current Statement`.
 > *(Pause 1.5 seconds.)*
 > Look at the bottom Result grid: `orders` index space dropped from `41.22` down to ___ megabytes, `order_items` index space plunged from `47.27` down to ___ megabytes (over a 60 percent reduction), and `shipments` stays clean at ___ megabytes.
-> Now I am clicking the three-dots (`⋯`) action menu icon in the very bottom-right corner of the Result grid toolbar, clicking `Export Result Set`, and selecting `CSV File`.
+> Now I am clicking `File` in the top macOS menu bar and clicking `Save As...` to save our reusable InnoDB audit and cursor-verification script.
 > *(Pause 1.5 seconds.)*
-> In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `innodb_index_audit_results.csv`, and clicking `Save` in the bottom-right corner.
+> In the macOS Save dialog, I am selecting `Downloads` → `mysql_t5`, typing `V002__innodb_audit_and_verification_queries.sql`, and clicking `Save` in the bottom-right corner.
 > *(Pause 1.5 seconds.)*
-> Both verified deliverables—`V001__fulfillment_innodb_optimization.sql` and `innodb_index_audit_results.csv`—are saved cleanly in `mysql_t5`, every query passes our 25-millisecond SLA, and zero redundant indexes remain. I am ready to stop the recording.
+> Notice the top editor tab header updated to `V002__innodb_audit_and_verification_queries.sql`. Both verified deliverables—`V001__fulfillment_innodb_optimization.sql` and `V002__innodb_audit_and_verification_queries.sql`—are saved cleanly in `mysql_t5`, every query passes our 25-millisecond SLA, and zero redundant indexes remain. I am ready to stop the recording.
 
 ---
 
@@ -372,7 +372,7 @@ Deliverables/
 ├── input 1.sql            # exact 001_fulfillment_schema_and_seed.sql
 ├── input 2.sql            # exact fulfillment_slow_queries.sql
 ├── final output 1.sql     # exact untouched ~/Downloads/mysql_t5/V001__fulfillment_innodb_optimization.sql
-└── final output 2.csv     # exact untouched ~/Downloads/mysql_t5/innodb_index_audit_results.csv
+└── final output 2.sql     # exact untouched ~/Downloads/mysql_t5/V002__innodb_audit_and_verification_queries.sql
 ```
 
 ### B. `Metadata.rtf` Template
@@ -391,7 +391,7 @@ Deliverables/
   > `input 2.sql (fulfillment_slow_queries.sql)` – Gemini, four unoptimized production dispatch, shipment tracking, weekly revenue aggregation, and deep pagination SQL queries against `fulfillment_db`.
 
 ### D. `Final Notes` Template
-> Input files (`input 1.sql` and `input 2.sql`) were AI-generated before recording using Gemini and pre-loaded into a local Docker MySQL 8.4 LTS instance (`fulfillment_db`). All diagnostics, `EXPLAIN ANALYZE` / Visual Explain profiling, `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, and deliverable exports (`final output 1.sql` and `final output 2.csv`) were performed live inside MySQL Workbench with zero AI assistants.
+> Input files (`input 1.sql` and `input 2.sql`) were AI-generated before recording using Gemini and pre-loaded into a local Docker MySQL 8.4 LTS instance (`fulfillment_db`). All diagnostics, `Explain Analyze` / `Visual Explain Analyze` profiling, `ALGORITHM=INPLACE, LOCK=NONE` online DDL migrations, and deliverable exports (`final output 1.sql` and `final output 2.sql`) were performed live inside MySQL Workbench 26.10.0 with zero AI assistants.
 
 ### E. Post-Upload `Expertise and judgment*` (~115 words — update numbers if needed after inspecting exported files)
 > Optimizing brownfield MySQL 8.4 InnoDB databases without write downtime requires multi-year production DBA experience across clustered-index internals, optimizer coercion rules, and online DDL mechanics.
